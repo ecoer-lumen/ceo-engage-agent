@@ -1,0 +1,133 @@
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: organization
+    value: current
+
+  - kind: ManualTaskInput
+    propertyName: entityName
+    value: er_ceoengagements
+
+  - kind: AutomaticTaskInput
+    propertyName: recordId
+    description: "Exact Dataverse row GUID from the corresponding List* tool."
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_meetingdate'
+    description: "Updated ISO date YYYY-MM-DD (Planned engagements only)"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_status'
+    description: "'Planned', 'Completed', or 'Cancelled'"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_attendees'
+    description: "Updated comma-separated attendees"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_recapversion'
+    description: "Incremented recap version integer when adding a new recap version"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_recapcontent'
+    description: "Approved recap content"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_outcomesummary'
+    description: "Approved outcome summary"
+    shouldPromptUser: false
+
+modelDisplayName: "Update Planned Engagement or Recap"
+modelDescription: "Update an existing er_ceoengagements row by er_ceoengagementid GUID ONLY after explicit user approval. Never change the date of a Completed or Cancelled engagement."
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: er_ceodataverse
+  connectionProperties:
+    name: er_ceodataverse
+    mode: Maker
+
+  operationId: UpdateRecordWithOrganization
+  dynamicInputSchema:
+    properties:
+      organization:
+        displayName: Environment
+        description: Choose an environment
+        isRequired: true
+        order: 0
+        dynamicValuesConfig:
+          capability: List
+        type: String
+
+      entityName:
+        displayName: Table name
+        description: Choose a table
+        isRequired: true
+        order: 1
+        dynamicValuesConfig:
+          capability: List
+        type: String
+
+      recordId:
+        displayName: Row ID
+        description: Enter the row's globally unique identifier (GUID)
+        isRequired: true
+        order: 2
+        type: String
+
+      item:
+        displayName: Row Item
+        description: Row fields to write
+        isRequired: true
+        order: 3
+        type:
+          kind: Record
+          properties:
+            er_meetingdate:
+              displayName: "er_meetingdate"
+              description: "Updated ISO date YYYY-MM-DD (Planned engagements only)"
+              order: 0
+              type: String
+
+            er_status:
+              displayName: "er_status"
+              description: "'Planned', 'Completed', or 'Cancelled'"
+              order: 1
+              type: String
+
+            er_attendees:
+              displayName: "er_attendees"
+              description: "Updated comma-separated attendees"
+              order: 2
+              type: String
+
+            er_recapversion:
+              displayName: "er_recapversion"
+              description: "Incremented recap version integer when adding a new recap version"
+              order: 3
+              type: Number
+
+            er_recapcontent:
+              displayName: "er_recapcontent"
+              description: "Approved recap content"
+              order: 4
+              type: String
+
+            er_outcomesummary:
+              displayName: "er_outcomesummary"
+              description: "Approved outcome summary"
+              order: 5
+              type: String
+
+  dynamicOutputSchema:
+    kind: Record
+    properties:
+      er_ceoengagementid:
+        order: 0
+        type: String
+
+outputMode: All

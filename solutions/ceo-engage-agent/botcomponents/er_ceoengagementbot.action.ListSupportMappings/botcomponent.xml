@@ -1,0 +1,11 @@
+<botcomponent schemaname="er_ceoengagementbot.action.ListSupportMappings">
+  <componenttype>9</componenttype>
+  <description>Read executive support mappings (er_ceosupportmappings) showing each Executive (er_name) and their mapped Chief of Staff (er_cosname) and Executive Assistant (er_eaname).</description>
+  <iscustomizable>1</iscustomizable>
+  <name>List Executive Support Mappings</name>
+  <parentbotid>
+    <schemaname>er_ceoengagementbot</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

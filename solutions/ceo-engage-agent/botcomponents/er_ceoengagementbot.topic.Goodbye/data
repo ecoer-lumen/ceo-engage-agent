@@ -1,0 +1,17 @@
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnRecognizedIntent
+  id: main
+  intent:
+    displayName: Goodbye
+    includeInOnSelectIntent: false
+    triggerQueries:
+      - Bye
+      - Goodbye
+      - See you later
+  actions:
+    - kind: SendActivity
+      id: goodbye_msg
+      activity: Goodbye! Let me know anytime you need help with executive engagements or actions.
+    - kind: EndDialog
+      id: end_goodbye

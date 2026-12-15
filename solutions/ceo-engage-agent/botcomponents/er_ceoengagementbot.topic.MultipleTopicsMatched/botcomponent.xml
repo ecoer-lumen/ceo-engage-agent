@@ -1,0 +1,10 @@
+<botcomponent schemaname="er_ceoengagementbot.topic.MultipleTopicsMatched">
+  <componenttype>9</componenttype>
+  <iscustomizable>1</iscustomizable>
+  <name>Multiple Topics Matched</name>
+  <parentbotid>
+    <schemaname>er_ceoengagementbot</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

@@ -1,0 +1,11 @@
+<botcomponent schemaname="er_ceoengagementbot.action.UpdateSupportMapping">
+  <componenttype>9</componenttype>
+  <description>Update Chief of Staff or Executive Assistant mapping in er_ceosupportmappings (Business Admin only, strictly after preview + explicit approval).</description>
+  <iscustomizable>1</iscustomizable>
+  <name>Update Executive Support Mapping</name>
+  <parentbotid>
+    <schemaname>er_ceoengagementbot</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

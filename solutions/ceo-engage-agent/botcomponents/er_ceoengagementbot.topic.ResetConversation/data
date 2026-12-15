@@ -1,0 +1,10 @@
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnSystemRedirect
+  id: main
+  actions:
+    - kind: ClearAllVariables
+      id: clear_vars
+      variables: ConversationScopedVariables
+    - kind: CancelAllDialogs
+      id: cancel_all

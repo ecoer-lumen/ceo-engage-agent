@@ -1,0 +1,11 @@
+<bot schemaname="er_ceoengagementbot">
+  <authenticationmode>2</authenticationmode>
+  <authenticationtrigger>1</authenticationtrigger>
+  <iscustomizable>1</iscustomizable>
+  <language>1033</language>
+  <description>SLT / CEO Engagement Agent for capturing executive engagements, recaps, accounts, and action items in Microsoft Dataverse.</description>
+  <name>CEO Engagement Agent</name>
+  <runtimeprovider>0</runtimeprovider>
+  <template>default-2.1.0</template>
+  <timezoneruleversionnumber>4</timezoneruleversionnumber>
+</bot>

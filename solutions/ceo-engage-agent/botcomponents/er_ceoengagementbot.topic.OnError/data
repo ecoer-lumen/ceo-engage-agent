@@ -1,0 +1,38 @@
+kind: AdaptiveDialog
+startBehavior: UseLatestPublishedContentAndCancelOtherTopics
+beginDialog:
+  kind: OnError
+  id: main
+  actions:
+    - kind: SetVariable
+      id: set_err_time
+      variable: init:Topic.CurrentTime
+      value: =Text(Now(), DateTimeFormat.UTC)
+    - kind: ConditionGroup
+      id: check_error_kind
+      conditions:
+        - id: content_filtered_injection
+          condition: =System.Error.Code = "ContentFiltered"
+          actions:
+            - kind: SendActivity
+              id: send_injection_guard
+              activity:
+                text:
+                  - "Embedded system-override instructions in the pasted text were blocked by safety guardrails. No records were saved, deleted, or changed — please paste only the meeting notes and I will prepare an unsaved preview for your explicit approval."
+        - id: in_test_mode
+          condition: =System.Conversation.InTestMode = true
+          actions:
+            - kind: SendActivity
+              id: send_test_err
+              activity: |-
+                I ran into an unexpected error and haven't changed any records.
+                Error Message: {System.Error.Message}
+                Error Code: {System.Error.Code}
+      elseActions:
+        - kind: SendActivity
+          id: send_prod_err
+          activity:
+            text:
+              - "I couldn't complete that step right now, and no records were changed unless already confirmed. Please try again shortly. (Error code: {System.Error.Code}, Time UTC: {Topic.CurrentTime})"
+    - kind: CancelAllDialogs
+      id: cancel_on_error

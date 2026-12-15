@@ -1,0 +1,144 @@
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: organization
+    value: current
+
+  - kind: ManualTaskInput
+    propertyName: entityName
+    value: er_ceoaccounts
+
+  - kind: AutomaticTaskInput
+    propertyName: recordId
+    description: "Exact Dataverse row GUID from the corresponding List* tool."
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_name'
+    description: "Account Name"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_aliases'
+    description: "Comma-separated aliases"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_istop50'
+    description: "'Yes', 'No', or 'Not classified'"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_isalist'
+    description: "'Yes', 'No', or 'Not classified'"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_isgovernment'
+    description: "'Yes', 'No', or 'Not classified'"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_domain'
+    description: "Domain value"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_contacts'
+    description: "Account contacts"
+    shouldPromptUser: false
+
+modelDisplayName: "Update CEO Account"
+modelDescription: "Update an existing er_ceoaccounts row by er_ceoaccountid GUID (Business Admin only; classification updates require explicit user approval of a preview)."
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: er_ceodataverse
+  connectionProperties:
+    name: er_ceodataverse
+    mode: Maker
+
+  operationId: UpdateRecordWithOrganization
+  dynamicInputSchema:
+    properties:
+      organization:
+        displayName: Environment
+        description: Choose an environment
+        isRequired: true
+        order: 0
+        dynamicValuesConfig:
+          capability: List
+        type: String
+
+      entityName:
+        displayName: Table name
+        description: Choose a table
+        isRequired: true
+        order: 1
+        dynamicValuesConfig:
+          capability: List
+        type: String
+
+      recordId:
+        displayName: Row ID
+        description: Enter the row's globally unique identifier (GUID)
+        isRequired: true
+        order: 2
+        type: String
+
+      item:
+        displayName: Row Item
+        description: Row fields to write
+        isRequired: true
+        order: 3
+        type:
+          kind: Record
+          properties:
+            er_name:
+              displayName: "er_name"
+              description: "Account Name"
+              order: 0
+              type: String
+
+            er_aliases:
+              displayName: "er_aliases"
+              description: "Comma-separated aliases"
+              order: 1
+              type: String
+
+            er_istop50:
+              displayName: "er_istop50"
+              description: "'Yes', 'No', or 'Not classified'"
+              order: 2
+              type: String
+
+            er_isalist:
+              displayName: "er_isalist"
+              description: "'Yes', 'No', or 'Not classified'"
+              order: 3
+              type: String
+
+            er_isgovernment:
+              displayName: "er_isgovernment"
+              description: "'Yes', 'No', or 'Not classified'"
+              order: 4
+              type: String
+
+            er_domain:
+              displayName: "er_domain"
+              description: "Domain value"
+              order: 5
+              type: String
+
+            er_contacts:
+              displayName: "er_contacts"
+              description: "Account contacts"
+              order: 6
+              type: String
+
+  dynamicOutputSchema:
+    kind: Record
+    properties:
+      er_ceoaccountid:
+        order: 0
+        type: String
+
+outputMode: All

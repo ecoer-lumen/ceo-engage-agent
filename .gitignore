@@ -1,0 +1,14 @@
+# Python / virtualenvs
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Built solution archives & local secrets
+*.zip
+.env
+.env.local
+tools/.env.local
+runs/
+flows/backups/
+.DS_Store

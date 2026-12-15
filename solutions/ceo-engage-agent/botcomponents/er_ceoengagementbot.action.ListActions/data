@@ -1,0 +1,47 @@
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: organization
+    value: current
+
+  - kind: ManualTaskInput
+    propertyName: entityName
+    value: er_ceoactions
+
+  - kind: ManualTaskInput
+    propertyName: "'$filter'"
+    value: statecode eq 0
+
+  - kind: ManualTaskInput
+    propertyName: "'$select'"
+    value: er_ceoactionid,er_name,er_description,er_accountname,er_engagementtitle,er_engagementkey,er_status,er_duedate,er_ownername,er_trackername,er_createdby,er_createddate,er_version,er_history
+
+  - kind: ManualTaskInput
+    propertyName: "'$orderby'"
+    value: er_duedate asc
+
+  - kind: ManualTaskInput
+    propertyName: "'$top'"
+    value: 200
+
+modelDisplayName: "List CEO Action Items"
+modelDescription: "Read all account-level and meeting-linked action items (A-NN), owners, trackers, statuses, due dates, and chronological action history from er_ceoactions ordered by er_duedate asc."
+outputs:
+  - propertyName: '@odata.nextLink'
+    name: Next link
+    description: Continuation link if more records exist.
+
+  - propertyName: value
+    name: value
+    description: Matching Dataverse records.
+
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: er_ceodataverse
+  connectionProperties:
+    name: er_ceodataverse
+    mode: Maker
+
+  operationId: ListRecordsWithOrganization
+
+outputMode: All

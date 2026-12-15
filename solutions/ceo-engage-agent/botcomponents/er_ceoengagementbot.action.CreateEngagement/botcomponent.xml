@@ -1,0 +1,11 @@
+<botcomponent schemaname="er_ceoengagementbot.action.CreateEngagement">
+  <componenttype>9</componenttype>
+  <description>Create a Planned engagement, Completed meeting-only log (er_recapversion=0), or Completed engagement with recap (er_recapversion=1) in er_ceoengagements ONLY after explicit user approval of a preview.</description>
+  <iscustomizable>1</iscustomizable>
+  <name>Create CEO Engagement or Recap</name>
+  <parentbotid>
+    <schemaname>er_ceoengagementbot</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

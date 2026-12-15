@@ -1,0 +1,11 @@
+<botcomponent schemaname="er_ceoengagementbot.action.ListEngagements">
+  <componenttype>9</componenttype>
+  <description>Read engagements and meeting recaps (er_ceoengagements) ordered newest-first including er_ceoengagementid, er_engagementkey, er_name, er_accountname, er_accountaliases, er_meetingdate, er_status ('Planned'/'Completed'/'Cancelled'), er_executivename, er_leadtrackername, er_attendees, er_recapversion, er_recapcontent, and er_outcomesummary.</description>
+  <iscustomizable>1</iscustomizable>
+  <name>List CEO Engagements and Recaps</name>
+  <parentbotid>
+    <schemaname>er_ceoengagementbot</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

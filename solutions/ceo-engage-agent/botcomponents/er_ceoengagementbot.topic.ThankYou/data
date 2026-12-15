@@ -1,0 +1,16 @@
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnRecognizedIntent
+  id: main
+  intent:
+    displayName: Thank you
+    includeInOnSelectIntent: false
+    triggerQueries:
+      - Thanks
+      - Thank you
+  actions:
+    - kind: SendActivity
+      id: thanks_msg
+      activity: You're welcome! Let me know if there's anything else I can look up or prepare for you.
+    - kind: EndDialog
+      id: end_thanks

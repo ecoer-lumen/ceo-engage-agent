@@ -1,0 +1,21 @@
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnRecognizedIntent
+  id: main
+  intent:
+    displayName: Greeting
+    includeInOnSelectIntent: false
+    triggerQueries:
+      - Hello
+      - Hi
+      - Hey
+      - Good morning
+      - Good afternoon
+  actions:
+    - kind: SendActivity
+      id: greeting_msg
+      activity:
+        text:
+          - Hello! I am the CEO Engagement Agent, here to help you manage executive engagements, meeting recaps, accounts, and action items. How can I help you today?
+    - kind: CancelAllDialogs
+      id: cancel_after_greeting

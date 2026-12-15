@@ -1,0 +1,47 @@
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: organization
+    value: current
+
+  - kind: ManualTaskInput
+    propertyName: entityName
+    value: er_ceoaccounts
+
+  - kind: ManualTaskInput
+    propertyName: "'$filter'"
+    value: statecode eq 0
+
+  - kind: ManualTaskInput
+    propertyName: "'$select'"
+    value: er_ceoaccountid,er_name,er_aliases,er_istop50,er_isalist,er_isgovernment,er_domain,er_contacts
+
+  - kind: ManualTaskInput
+    propertyName: "'$orderby'"
+    value: er_name asc
+
+  - kind: ManualTaskInput
+    propertyName: "'$top'"
+    value: 200
+
+modelDisplayName: "List CEO Accounts"
+modelDescription: "Read all customer, partner, and government accounts, aliases, classifications (Top 50, A-list, Government, Domain), and contacts from er_ceoaccounts."
+outputs:
+  - propertyName: '@odata.nextLink'
+    name: Next link
+    description: Continuation link if more records exist.
+
+  - propertyName: value
+    name: value
+    description: Matching Dataverse records.
+
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: er_ceodataverse
+  connectionProperties:
+    name: er_ceodataverse
+    mode: Maker
+
+  operationId: ListRecordsWithOrganization
+
+outputMode: All

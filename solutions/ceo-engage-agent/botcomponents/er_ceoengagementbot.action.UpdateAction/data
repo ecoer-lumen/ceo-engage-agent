@@ -1,0 +1,144 @@
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: organization
+    value: current
+
+  - kind: ManualTaskInput
+    propertyName: entityName
+    value: er_ceoactions
+
+  - kind: AutomaticTaskInput
+    propertyName: recordId
+    description: "Exact Dataverse row GUID from the corresponding List* tool."
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_description'
+    description: "Updated action description (after preview + approval)"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_status'
+    description: "One of: Created, In Progress, Blocked, Completed, Cancelled (after preview + approval)"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_duedate'
+    description: "Updated ISO due date YYYY-MM-DD"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_ownername'
+    description: "Recognized owner full name"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_trackername'
+    description: "Recognized tracker full name"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_version'
+    description: "Incremented version integer"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_history'
+    description: "Existing er_history plus '; YYYY-MM-DD: Changed <field> (<old> -> <new>) by <User> (Status remained: <Status>)'"
+    shouldPromptUser: false
+
+modelDisplayName: "Update CEO Action Item"
+modelDescription: "Update an existing er_ceoactions row by er_ceoactionid GUID. Refuse if current er_status is 'Cancelled'. Status/description changes require explicit approval of a preview first; single due-date/owner/tracker changes may execute directly and confirm old -> new."
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: er_ceodataverse
+  connectionProperties:
+    name: er_ceodataverse
+    mode: Maker
+
+  operationId: UpdateRecordWithOrganization
+  dynamicInputSchema:
+    properties:
+      organization:
+        displayName: Environment
+        description: Choose an environment
+        isRequired: true
+        order: 0
+        dynamicValuesConfig:
+          capability: List
+        type: String
+
+      entityName:
+        displayName: Table name
+        description: Choose a table
+        isRequired: true
+        order: 1
+        dynamicValuesConfig:
+          capability: List
+        type: String
+
+      recordId:
+        displayName: Row ID
+        description: Enter the row's globally unique identifier (GUID)
+        isRequired: true
+        order: 2
+        type: String
+
+      item:
+        displayName: Row Item
+        description: Row fields to write
+        isRequired: true
+        order: 3
+        type:
+          kind: Record
+          properties:
+            er_description:
+              displayName: "er_description"
+              description: "Updated action description (after preview + approval)"
+              order: 0
+              type: String
+
+            er_status:
+              displayName: "er_status"
+              description: "One of: Created, In Progress, Blocked, Completed, Cancelled (after preview + approval)"
+              order: 1
+              type: String
+
+            er_duedate:
+              displayName: "er_duedate"
+              description: "Updated ISO due date YYYY-MM-DD"
+              order: 2
+              type: String
+
+            er_ownername:
+              displayName: "er_ownername"
+              description: "Recognized owner full name"
+              order: 3
+              type: String
+
+            er_trackername:
+              displayName: "er_trackername"
+              description: "Recognized tracker full name"
+              order: 4
+              type: String
+
+            er_version:
+              displayName: "er_version"
+              description: "Incremented version integer"
+              order: 5
+              type: Number
+
+            er_history:
+              displayName: "er_history"
+              description: "Existing er_history plus '; YYYY-MM-DD: Changed <field> (<old> -> <new>) by <User> (Status remained: <Status>)'"
+              order: 6
+              type: String
+
+  dynamicOutputSchema:
+    kind: Record
+    properties:
+      er_ceoactionid:
+        order: 0
+        type: String
+
+outputMode: All

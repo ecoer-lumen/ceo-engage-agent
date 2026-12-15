@@ -1,0 +1,47 @@
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: organization
+    value: current
+
+  - kind: ManualTaskInput
+    propertyName: entityName
+    value: er_ceosupportmappings
+
+  - kind: ManualTaskInput
+    propertyName: "'$filter'"
+    value: statecode eq 0
+
+  - kind: ManualTaskInput
+    propertyName: "'$select'"
+    value: er_ceosupportmappingid,er_name,er_executiveemail,er_cosname,er_cosemail,er_eaname,er_eaemail
+
+  - kind: ManualTaskInput
+    propertyName: "'$orderby'"
+    value: er_name asc
+
+  - kind: ManualTaskInput
+    propertyName: "'$top'"
+    value: 100
+
+modelDisplayName: "List Executive Support Mappings"
+modelDescription: "Read Executive to Chief of Staff (CoS) and Executive Assistant (EA) support mappings from er_ceosupportmappings."
+outputs:
+  - propertyName: '@odata.nextLink'
+    name: Next link
+    description: Continuation link if more records exist.
+
+  - propertyName: value
+    name: value
+    description: Matching Dataverse records.
+
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: er_ceodataverse
+  connectionProperties:
+    name: er_ceodataverse
+    mode: Maker
+
+  operationId: ListRecordsWithOrganization
+
+outputMode: All

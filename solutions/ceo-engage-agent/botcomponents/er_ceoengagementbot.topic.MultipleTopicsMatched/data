@@ -1,0 +1,20 @@
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnSelectIntent
+  id: main
+  triggerBehavior: Always
+  actions:
+    - kind: SetVariable
+      id: set_options
+      variable: init:Topic.IntentOptions
+      value: =System.Recognizer.IntentOptions
+    - kind: Question
+      id: ask_which_topic
+      interruptionPolicy:
+        allowInterruption: false
+      alwaysPrompt: true
+      variable: System.Recognizer.SelectedIntent
+      prompt: "To make sure I handle the right request, did you mean:"
+      entity:
+        kind: DynamicClosedListEntity
+        items: =Topic.IntentOptions

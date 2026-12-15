@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="xml" ContentType="application/octet-stream" />
+  <Default Extension="json" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.action.CreateAccount/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.action.CreateAction/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.action.CreateEngagement/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.action.ListAccounts/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.action.ListActions/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.action.ListEngagements/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.action.ListSupportMappings/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.action.ListUsers/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.action.UpdateAccount/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.action.UpdateAction/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.action.UpdateEngagement/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.action.UpdateSupportMapping/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.gpt.default/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.topic.ConversationStart/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.topic.DeleteRefusal/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.topic.EndofConversation/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.topic.Escalate/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.topic.Fallback/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.topic.Goodbye/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.topic.Greeting/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.topic.MultipleTopicsMatched/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.topic.OnError/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.topic.ResetConversation/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.topic.Signin/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.topic.StartOver/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.topic.ThankYou/data" ContentType="application/octet-stream" />
+</Types>

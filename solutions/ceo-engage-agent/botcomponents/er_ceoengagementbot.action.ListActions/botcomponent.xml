@@ -1,0 +1,11 @@
+<botcomponent schemaname="er_ceoengagementbot.action.ListActions">
+  <componenttype>9</componenttype>
+  <description>Read action items (er_ceoactions) ordered by due date including er_ceoactionid, er_name (A-NN reference), er_description, er_accountname, er_engagementtitle, er_engagementkey, er_status ('Created'/'In Progress'/'Blocked'/'Completed'/'Cancelled'), er_duedate, er_ownername, er_trackername, er_createdby, er_createddate, er_version, and chronological er_history.</description>
+  <iscustomizable>1</iscustomizable>
+  <name>List CEO Action Items</name>
+  <parentbotid>
+    <schemaname>er_ceoengagementbot</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

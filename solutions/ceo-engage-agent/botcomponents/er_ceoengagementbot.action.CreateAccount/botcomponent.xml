@@ -1,0 +1,11 @@
+<botcomponent schemaname="er_ceoengagementbot.action.CreateAccount">
+  <componenttype>9</componenttype>
+  <description>Create a new account in er_ceoaccounts ONLY after showing an unsaved preview and receiving explicit user approval (Business Admin standalone, or any authorized role inside an approved recap).</description>
+  <iscustomizable>1</iscustomizable>
+  <name>Create CEO Account</name>
+  <parentbotid>
+    <schemaname>er_ceoengagementbot</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

@@ -1,0 +1,47 @@
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: organization
+    value: current
+
+  - kind: ManualTaskInput
+    propertyName: entityName
+    value: er_ceoengagements
+
+  - kind: ManualTaskInput
+    propertyName: "'$filter'"
+    value: statecode eq 0
+
+  - kind: ManualTaskInput
+    propertyName: "'$select'"
+    value: er_ceoengagementid,er_engagementkey,er_name,er_accountname,er_accountaliases,er_meetingdate,er_status,er_executivename,er_leadtrackername,er_attendees,er_recapversion,er_recapcontent,er_outcomesummary,er_submittedby
+
+  - kind: ManualTaskInput
+    propertyName: "'$orderby'"
+    value: er_meetingdate desc
+
+  - kind: ManualTaskInput
+    propertyName: "'$top'"
+    value: 200
+
+modelDisplayName: "List CEO Engagements and Recaps"
+modelDescription: "Read all Planned, Completed, and Cancelled executive engagements, attendees, recap versions, notes, and outcome summaries from er_ceoengagements ordered by er_meetingdate desc."
+outputs:
+  - propertyName: '@odata.nextLink'
+    name: Next link
+    description: Continuation link if more records exist.
+
+  - propertyName: value
+    name: value
+    description: Matching Dataverse records.
+
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: er_ceodataverse
+  connectionProperties:
+    name: er_ceodataverse
+    mode: Maker
+
+  operationId: ListRecordsWithOrganization
+
+outputMode: All

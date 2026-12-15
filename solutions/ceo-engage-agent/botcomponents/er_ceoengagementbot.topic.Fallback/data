@@ -1,0 +1,12 @@
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnUnknownIntent
+  id: main
+  actions:
+    - kind: SendActivity
+      id: fallback_msg
+      activity:
+        text:
+          - Could you clarify what you'd like help with? I can look up accounts, executive support mappings, engagements, meeting recaps/outcomes, and action items (including history), or prepare a preview to log a meeting, recap, or action. No records have been changed.
+    - kind: EndDialog
+      id: end_fallback

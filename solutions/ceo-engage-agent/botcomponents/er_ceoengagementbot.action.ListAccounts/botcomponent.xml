@@ -1,0 +1,11 @@
+<botcomponent schemaname="er_ceoengagementbot.action.ListAccounts">
+  <componenttype>9</componenttype>
+  <description>Read accounts (er_ceoaccounts) including er_ceoaccountid, er_name, er_aliases, er_istop50 ('Yes'/'No'/'Not classified'), er_isalist ('Yes'/'No'/'Not classified'), er_isgovernment ('Yes'/'No'/'Not classified'), er_domain, and er_contacts.</description>
+  <iscustomizable>1</iscustomizable>
+  <name>List CEO Accounts</name>
+  <parentbotid>
+    <schemaname>er_ceoengagementbot</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

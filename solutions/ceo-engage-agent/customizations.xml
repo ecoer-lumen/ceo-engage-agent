@@ -1,0 +1,26 @@
+<ImportExportXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26064.138" OrganizationSchemaType="Full" CRMServerServiceabilityVersion="9.2.26064.00138">
+  <Entities></Entities>
+  <Roles></Roles>
+  <connectionreferences>
+    <connectionreference connectionreferencelogicalname="er_ceodataverse">
+      <connectionreferenceid>b8fb5247-23f8-f111-a2ce-e4fade5622f0</connectionreferenceid>
+      <connectionreferencedisplayname>CEO Engagement Dataverse</connectionreferencedisplayname>
+      <connectorid>/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps</connectorid>
+      <iscustomizable>1</iscustomizable>
+      <statecode>0</statecode>
+      <statuscode>1</statuscode>
+    </connectionreference>
+  </connectionreferences>
+  <Workflows />
+  <FieldSecurityProfiles></FieldSecurityProfiles>
+  <Templates />
+  <EntityMaps />
+  <EntityRelationships />
+  <OrganizationSettings />
+  <optionsets />
+  <CustomControls />
+  <EntityDataProviders />
+  <Languages>
+    <Language>1033</Language>
+  </Languages>
+</ImportExportXml>

@@ -1,0 +1,11 @@
+<botcomponent schemaname="er_ceoengagementbot.gpt.default">
+  <componenttype>15</componenttype>
+  <description>CEO Engagement Agent orchestrator instructions</description>
+  <iscustomizable>1</iscustomizable>
+  <name>CEO Engagement Agent</name>
+  <parentbotid>
+    <schemaname>er_ceoengagementbot</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

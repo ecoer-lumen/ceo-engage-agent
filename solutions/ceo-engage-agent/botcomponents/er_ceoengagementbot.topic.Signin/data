@@ -1,0 +1,18 @@
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnSignIn
+  id: main
+  actions:
+    - kind: ConditionGroup
+      id: signin_cond
+      conditions:
+        - id: signin_req
+          condition: =System.SignInReason = SignInReason.SignInRequired
+          actions:
+            - kind: SendActivity
+              id: signin_prompt
+              activity: Please sign in with your Lumen corporate account so I can verify your role and authorized scope.
+    - kind: OAuthInput
+      id: oauth_login
+      title: Sign in
+      text: Sign in to continue

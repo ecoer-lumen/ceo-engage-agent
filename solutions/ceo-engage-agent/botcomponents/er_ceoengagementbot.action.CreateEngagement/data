@@ -1,0 +1,199 @@
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: organization
+    value: current
+
+  - kind: ManualTaskInput
+    propertyName: entityName
+    value: er_ceoengagements
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_engagementkey'
+    description: "Unique key such as ENG-201"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_name'
+    description: "Engagement title (e.g. 'Kate Johnson, Microsoft, 03/12/2028' or explicit meeting title)"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_accountname'
+    description: "Resolved Account Name"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_accountaliases'
+    description: "Account aliases if known"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_meetingdate'
+    description: "ISO date YYYY-MM-DD"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_status'
+    description: "'Planned' for future meetings or 'Completed' for past meetings/recaps"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_executivename'
+    description: "Verified Primary Executive full name"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_leadtrackername'
+    description: "Lead Tracker full name (defaults to signed-in submitter)"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_attendees'
+    description: "Comma-separated attendee names"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_recapversion'
+    description: "0 for Planned or Completed meeting-only log without recap; 1 for initial approved recap"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_recapcontent'
+    description: "Approved recap notes (blank when er_recapversion=0)"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_outcomesummary'
+    description: "Plain-language summary of recorded outcomes (blank when er_recapversion=0)"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_submittedby'
+    description: "Full name of the signed-in submitter"
+    shouldPromptUser: false
+
+modelDisplayName: "Create CEO Engagement or Recap"
+modelDescription: "Insert a new engagement/recap row in er_ceoengagements ONLY after the user explicitly approves the shown preview ('yes', 'save', 'save meeting', 'save recap'). Never call on the first turn."
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: er_ceodataverse
+  connectionProperties:
+    name: er_ceodataverse
+    mode: Maker
+
+  operationId: CreateRecordWithOrganization
+  dynamicInputSchema:
+    properties:
+      organization:
+        displayName: Environment
+        description: Choose an environment
+        isRequired: true
+        order: 0
+        dynamicValuesConfig:
+          capability: List
+        type: String
+
+      entityName:
+        displayName: Table name
+        description: Choose a table
+        isRequired: true
+        order: 1
+        dynamicValuesConfig:
+          capability: List
+        type: String
+
+      item:
+        displayName: Row Item
+        description: Row fields to write
+        isRequired: true
+        order: 2
+        type:
+          kind: Record
+          properties:
+            er_engagementkey:
+              displayName: "er_engagementkey"
+              description: "Unique key such as ENG-201"
+              order: 0
+              type: String
+
+            er_name:
+              displayName: "er_name"
+              description: "Engagement title (e.g. 'Kate Johnson, Microsoft, 03/12/2028' or explicit meeting title)"
+              order: 1
+              type: String
+
+            er_accountname:
+              displayName: "er_accountname"
+              description: "Resolved Account Name"
+              order: 2
+              type: String
+
+            er_accountaliases:
+              displayName: "er_accountaliases"
+              description: "Account aliases if known"
+              order: 3
+              type: String
+
+            er_meetingdate:
+              displayName: "er_meetingdate"
+              description: "ISO date YYYY-MM-DD"
+              order: 4
+              type: String
+
+            er_status:
+              displayName: "er_status"
+              description: "'Planned' for future meetings or 'Completed' for past meetings/recaps"
+              order: 5
+              type: String
+
+            er_executivename:
+              displayName: "er_executivename"
+              description: "Verified Primary Executive full name"
+              order: 6
+              type: String
+
+            er_leadtrackername:
+              displayName: "er_leadtrackername"
+              description: "Lead Tracker full name (defaults to signed-in submitter)"
+              order: 7
+              type: String
+
+            er_attendees:
+              displayName: "er_attendees"
+              description: "Comma-separated attendee names"
+              order: 8
+              type: String
+
+            er_recapversion:
+              displayName: "er_recapversion"
+              description: "0 for Planned or Completed meeting-only log without recap; 1 for initial approved recap"
+              order: 9
+              type: Number
+
+            er_recapcontent:
+              displayName: "er_recapcontent"
+              description: "Approved recap notes (blank when er_recapversion=0)"
+              order: 10
+              type: String
+
+            er_outcomesummary:
+              displayName: "er_outcomesummary"
+              description: "Plain-language summary of recorded outcomes (blank when er_recapversion=0)"
+              order: 11
+              type: String
+
+            er_submittedby:
+              displayName: "er_submittedby"
+              description: "Full name of the signed-in submitter"
+              order: 12
+              type: String
+
+  dynamicOutputSchema:
+    kind: Record
+    properties:
+      er_ceoengagementid:
+        order: 0
+        type: String
+
+outputMode: All

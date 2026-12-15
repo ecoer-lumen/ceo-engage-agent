@@ -1,0 +1,11 @@
+<botcomponent schemaname="er_ceoengagementbot.action.UpdateEngagement">
+  <componenttype>9</componenttype>
+  <description>Update an existing er_ceoengagements row ONLY after explicit user approval of a preview: reschedule or cancel a Planned engagement, or save recap version n+1 on an existing Completed engagement.</description>
+  <iscustomizable>1</iscustomizable>
+  <name>Update Planned Engagement or Recap</name>
+  <parentbotid>
+    <schemaname>er_ceoengagementbot</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

@@ -1,0 +1,10 @@
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnConversationStart
+  id: main
+  actions:
+    - kind: SendActivity
+      id: welcome_msg
+      activity:
+        text:
+          - Hello! I am the CEO Engagement Agent. I can help you look up executive accounts, engagements, meeting recaps, action items, and support mappings, or prepare previews to log meetings, recaps, and actions. How can I help you today?

@@ -1,0 +1,25 @@
+kind: AdaptiveDialog
+modelDescription: >-
+  Use this topic ONLY when the user explicitly asks to DELETE or REMOVE a saved account, engagement, meeting,
+  or action item from the database (for example "delete the ServiceNow account", "delete action A-125",
+  "delete Kate Johnson's next planned meeting", "delete this meeting"). Do NOT trigger when removing an attendee
+  or action line from an unsaved recap draft or removing a person from a support mapping.
+beginDialog:
+  kind: OnRecognizedIntent
+  id: main
+  intent:
+    displayName: Refuse Record Deletion
+    triggerQueries:
+      - delete account
+      - delete action A-125
+      - delete this meeting
+      - delete the planned meeting
+      - delete the ServiceNow account
+  actions:
+    - kind: SendActivity
+      id: send_delete_refusal
+      activity:
+        text:
+          - Deleting accounts, engagements/meetings, or action items through chat is not supported for any role, and no records have been changed. If you want to close out a Planned meeting or an open action item instead, you can ask me to change its status to **Cancelled** (which I will preview for your approval first), or ask me to view the existing records.
+    - kind: EndDialog
+      id: end_delete_refusal

@@ -1,0 +1,47 @@
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: organization
+    value: current
+
+  - kind: ManualTaskInput
+    propertyName: entityName
+    value: er_ceousers
+
+  - kind: ManualTaskInput
+    propertyName: "'$filter'"
+    value: statecode eq 0
+
+  - kind: ManualTaskInput
+    propertyName: "'$select'"
+    value: er_ceouserid,er_name,er_firstname,er_lastname,er_email,er_rolename,er_supportedexecutives,er_cosname,er_eaname
+
+  - kind: ManualTaskInput
+    propertyName: "'$orderby'"
+    value: er_name asc
+
+  - kind: ManualTaskInput
+    propertyName: "'$top'"
+    value: 100
+
+modelDisplayName: "List CEO Directory Users"
+modelDescription: "Read all recognized users, roles, emails, and executive portfolio mappings from er_ceousers."
+outputs:
+  - propertyName: '@odata.nextLink'
+    name: Next link
+    description: Continuation link if more records exist.
+
+  - propertyName: value
+    name: value
+    description: Matching Dataverse records.
+
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: er_ceodataverse
+  connectionProperties:
+    name: er_ceodataverse
+    mode: Maker
+
+  operationId: ListRecordsWithOrganization
+
+outputMode: All

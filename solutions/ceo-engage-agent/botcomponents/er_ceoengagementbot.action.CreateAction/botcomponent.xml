@@ -1,0 +1,11 @@
+<botcomponent schemaname="er_ceoengagementbot.action.CreateAction">
+  <componenttype>9</componenttype>
+  <description>Create a standalone account-level action or meeting-linked recap action in er_ceoactions ONLY after explicit user approval of a preview.</description>
+  <iscustomizable>1</iscustomizable>
+  <name>Create CEO Action Item</name>
+  <parentbotid>
+    <schemaname>er_ceoengagementbot</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

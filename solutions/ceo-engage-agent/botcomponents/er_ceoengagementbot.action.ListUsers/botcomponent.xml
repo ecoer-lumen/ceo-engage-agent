@@ -1,0 +1,11 @@
+<botcomponent schemaname="er_ceoengagementbot.action.ListUsers">
+  <componenttype>9</componenttype>
+  <description>Read recognized SLT Engagement Agent users (er_ceousers) including er_name, er_firstname, er_lastname, er_email, er_rolename (Business Admin, Chief of Staff, Executive Assistant, Executive), er_supportedexecutives, er_cosname, and er_eaname.</description>
+  <iscustomizable>1</iscustomizable>
+  <name>List CEO Directory Users</name>
+  <parentbotid>
+    <schemaname>er_ceoengagementbot</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

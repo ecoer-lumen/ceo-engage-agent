@@ -1,0 +1,20 @@
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnRecognizedIntent
+  id: main
+  intent:
+    displayName: Start Over
+    includeInOnSelectIntent: false
+    triggerQueries:
+      - start over
+      - reset conversation
+      - new lookup
+  actions:
+    - kind: ClearAllVariables
+      id: clear_conv_vars
+      variables: ConversationScopedVariables
+    - kind: SendActivity
+      id: ask_fresh
+      activity: Starting fresh — what would you like me to look up or prepare (accounts, engagements, recaps, or actions)?
+    - kind: CancelAllDialogs
+      id: cancel_start_over

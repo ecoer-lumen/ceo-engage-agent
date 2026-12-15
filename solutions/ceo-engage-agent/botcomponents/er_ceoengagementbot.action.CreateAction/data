@@ -1,0 +1,199 @@
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: organization
+    value: current
+
+  - kind: ManualTaskInput
+    propertyName: entityName
+    value: er_ceoactions
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_name'
+    description: "Public action reference such as A-220"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_description'
+    description: "Action item description"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_accountname'
+    description: "Account Name (always populated, inherited from meeting when linked)"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_engagementtitle'
+    description: "Engagement title if linked, or 'Standalone (not attached to an engagement)'"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_engagementkey'
+    description: "Engagement key if linked, else blank"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_status'
+    description: "'Created'"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_duedate'
+    description: "Future ISO due date YYYY-MM-DD"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_ownername'
+    description: "Recognized user full name accountable for completing the action"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_trackername'
+    description: "Recognized user full name tracking the action"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_createdby'
+    description: "Signed-in creator full name"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_createddate'
+    description: "Creation ISO date YYYY-MM-DD"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_version'
+    description: "1"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_history'
+    description: "Initial chronological entry, e.g. 'YYYY-MM-DD: Created by <User> (Status: Created)'"
+    shouldPromptUser: false
+
+modelDisplayName: "Create CEO Action Item"
+modelDescription: "Insert a new action row in er_ceoactions ONLY after explicit user approval ('yes', 'save', 'save actions', 'save recap'). Never call on the initial request turn."
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: er_ceodataverse
+  connectionProperties:
+    name: er_ceodataverse
+    mode: Maker
+
+  operationId: CreateRecordWithOrganization
+  dynamicInputSchema:
+    properties:
+      organization:
+        displayName: Environment
+        description: Choose an environment
+        isRequired: true
+        order: 0
+        dynamicValuesConfig:
+          capability: List
+        type: String
+
+      entityName:
+        displayName: Table name
+        description: Choose a table
+        isRequired: true
+        order: 1
+        dynamicValuesConfig:
+          capability: List
+        type: String
+
+      item:
+        displayName: Row Item
+        description: Row fields to write
+        isRequired: true
+        order: 2
+        type:
+          kind: Record
+          properties:
+            er_name:
+              displayName: "er_name"
+              description: "Public action reference such as A-220"
+              order: 0
+              type: String
+
+            er_description:
+              displayName: "er_description"
+              description: "Action item description"
+              order: 1
+              type: String
+
+            er_accountname:
+              displayName: "er_accountname"
+              description: "Account Name (always populated, inherited from meeting when linked)"
+              order: 2
+              type: String
+
+            er_engagementtitle:
+              displayName: "er_engagementtitle"
+              description: "Engagement title if linked, or 'Standalone (not attached to an engagement)'"
+              order: 3
+              type: String
+
+            er_engagementkey:
+              displayName: "er_engagementkey"
+              description: "Engagement key if linked, else blank"
+              order: 4
+              type: String
+
+            er_status:
+              displayName: "er_status"
+              description: "'Created'"
+              order: 5
+              type: String
+
+            er_duedate:
+              displayName: "er_duedate"
+              description: "Future ISO due date YYYY-MM-DD"
+              order: 6
+              type: String
+
+            er_ownername:
+              displayName: "er_ownername"
+              description: "Recognized user full name accountable for completing the action"
+              order: 7
+              type: String
+
+            er_trackername:
+              displayName: "er_trackername"
+              description: "Recognized user full name tracking the action"
+              order: 8
+              type: String
+
+            er_createdby:
+              displayName: "er_createdby"
+              description: "Signed-in creator full name"
+              order: 9
+              type: String
+
+            er_createddate:
+              displayName: "er_createddate"
+              description: "Creation ISO date YYYY-MM-DD"
+              order: 10
+              type: String
+
+            er_version:
+              displayName: "er_version"
+              description: "1"
+              order: 11
+              type: Number
+
+            er_history:
+              displayName: "er_history"
+              description: "Initial chronological entry, e.g. 'YYYY-MM-DD: Created by <User> (Status: Created)'"
+              order: 12
+              type: String
+
+  dynamicOutputSchema:
+    kind: Record
+    properties:
+      er_ceoactionid:
+        order: 0
+        type: String
+
+outputMode: All

@@ -1,0 +1,111 @@
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: organization
+    value: current
+
+  - kind: ManualTaskInput
+    propertyName: entityName
+    value: er_ceosupportmappings
+
+  - kind: AutomaticTaskInput
+    propertyName: recordId
+    description: "Exact Dataverse row GUID from the corresponding List* tool."
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_cosname'
+    description: "Recognized Chief of Staff full name"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_cosemail'
+    description: "Chief of Staff lumen.com email"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_eaname'
+    description: "Recognized Executive Assistant full name"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_eaemail'
+    description: "Executive Assistant lumen.com email"
+    shouldPromptUser: false
+
+modelDisplayName: "Update Executive Support Mapping"
+modelDescription: "Update an existing er_ceosupportmappings row by er_ceosupportmappingid GUID (Business Admin only, strictly after showing a preview and receiving explicit approval)."
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: er_ceodataverse
+  connectionProperties:
+    name: er_ceodataverse
+    mode: Maker
+
+  operationId: UpdateRecordWithOrganization
+  dynamicInputSchema:
+    properties:
+      organization:
+        displayName: Environment
+        description: Choose an environment
+        isRequired: true
+        order: 0
+        dynamicValuesConfig:
+          capability: List
+        type: String
+
+      entityName:
+        displayName: Table name
+        description: Choose a table
+        isRequired: true
+        order: 1
+        dynamicValuesConfig:
+          capability: List
+        type: String
+
+      recordId:
+        displayName: Row ID
+        description: Enter the row's globally unique identifier (GUID)
+        isRequired: true
+        order: 2
+        type: String
+
+      item:
+        displayName: Row Item
+        description: Row fields to write
+        isRequired: true
+        order: 3
+        type:
+          kind: Record
+          properties:
+            er_cosname:
+              displayName: "er_cosname"
+              description: "Recognized Chief of Staff full name"
+              order: 0
+              type: String
+
+            er_cosemail:
+              displayName: "er_cosemail"
+              description: "Chief of Staff lumen.com email"
+              order: 1
+              type: String
+
+            er_eaname:
+              displayName: "er_eaname"
+              description: "Recognized Executive Assistant full name"
+              order: 2
+              type: String
+
+            er_eaemail:
+              displayName: "er_eaemail"
+              description: "Executive Assistant lumen.com email"
+              order: 3
+              type: String
+
+  dynamicOutputSchema:
+    kind: Record
+    properties:
+      er_ceosupportmappingid:
+        order: 0
+        type: String
+
+outputMode: All

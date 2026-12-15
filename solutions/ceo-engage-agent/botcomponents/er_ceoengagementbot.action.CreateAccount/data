@@ -1,0 +1,133 @@
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: organization
+    value: current
+
+  - kind: ManualTaskInput
+    propertyName: entityName
+    value: er_ceoaccounts
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_name'
+    description: "Account Name (must not duplicate an existing account or alias)"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_aliases'
+    description: "Derived comma-separated aliases (3+ word initials, slash/parenthesis parts, or blank for 1-word names)"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_istop50'
+    description: "'Yes' or 'No' (default 'No'; if 'Yes', er_isalist must also be 'Yes' and er_isgovernment must be 'No')"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_isalist'
+    description: "'Yes' or 'No' (default 'No')"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_isgovernment'
+    description: "'Yes' or 'No' (default 'No'; mutually exclusive with Top 50)"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_domain'
+    description: "Industry/domain string (optional, default blank)"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_contacts'
+    description: "Comma-separated external contacts if supplied"
+    shouldPromptUser: false
+
+modelDisplayName: "Create CEO Account"
+modelDescription: "Create a new account row in er_ceoaccounts ONLY after explicit user approval of a shown preview. Never call on the initial request turn."
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: er_ceodataverse
+  connectionProperties:
+    name: er_ceodataverse
+    mode: Maker
+
+  operationId: CreateRecordWithOrganization
+  dynamicInputSchema:
+    properties:
+      organization:
+        displayName: Environment
+        description: Choose an environment
+        isRequired: true
+        order: 0
+        dynamicValuesConfig:
+          capability: List
+        type: String
+
+      entityName:
+        displayName: Table name
+        description: Choose a table
+        isRequired: true
+        order: 1
+        dynamicValuesConfig:
+          capability: List
+        type: String
+
+      item:
+        displayName: Row Item
+        description: Row fields to write
+        isRequired: true
+        order: 2
+        type:
+          kind: Record
+          properties:
+            er_name:
+              displayName: "er_name"
+              description: "Account Name (must not duplicate an existing account or alias)"
+              order: 0
+              type: String
+
+            er_aliases:
+              displayName: "er_aliases"
+              description: "Derived comma-separated aliases (3+ word initials, slash/parenthesis parts, or blank for 1-word names)"
+              order: 1
+              type: String
+
+            er_istop50:
+              displayName: "er_istop50"
+              description: "'Yes' or 'No' (default 'No'; if 'Yes', er_isalist must also be 'Yes' and er_isgovernment must be 'No')"
+              order: 2
+              type: String
+
+            er_isalist:
+              displayName: "er_isalist"
+              description: "'Yes' or 'No' (default 'No')"
+              order: 3
+              type: String
+
+            er_isgovernment:
+              displayName: "er_isgovernment"
+              description: "'Yes' or 'No' (default 'No'; mutually exclusive with Top 50)"
+              order: 4
+              type: String
+
+            er_domain:
+              displayName: "er_domain"
+              description: "Industry/domain string (optional, default blank)"
+              order: 5
+              type: String
+
+            er_contacts:
+              displayName: "er_contacts"
+              description: "Comma-separated external contacts if supplied"
+              order: 6
+              type: String
+
+  dynamicOutputSchema:
+    kind: Record
+    properties:
+      er_ceoaccountid:
+        order: 0
+        type: String
+
+outputMode: All
