@@ -36,8 +36,8 @@ ROOT = Path(__file__).resolve().parent.parent
 ENV_URL_DEFAULT = "https://org44070ef7.api.crm.dynamics.com"
 FLOW_API = "https://api.flow.microsoft.com/providers/Microsoft.ProcessSimple"
 BOT_SCHEMA = "er_ceoengagementbot"
-RUNNER_FLOW_NAME = "CEOEngage Eval Runner (test only)"
-RUNNER_FLOW_GUID = str(uuid.uuid5(uuid.NAMESPACE_DNS, "ceo-engage-agent.eval-runner"))
+RUNNER_FLOW_NAME = "CEOEngage Eval Runner v3 (test only)"
+RUNNER_FLOW_GUID = str(uuid.uuid5(uuid.NAMESPACE_DNS, "ceo-engage-agent.eval-runner-v3"))
 
 STOPWORDS = {
     "the", "and", "for", "with", "that", "this", "from", "are", "was", "were", "has", "have",
@@ -164,7 +164,10 @@ def deploy_eval_runner(env_url: str) -> str:
                                 "headers": {"Content-Type": "application/json"},
                                 "body": {
                                     "status": "@{actions('Execute_CEOEngageBot')?['status']}",
+                                    "conversationId": "@{body('Execute_CEOEngageBot')?['conversationId']}",
                                     "responses": "@body('Execute_CEOEngageBot')?['responses']",
+                                    "lastResponse": "@{body('Execute_CEOEngageBot')?['lastResponse']}",
+                                    "activities": "@body('Execute_CEOEngageBot')?['activities']",
                                     "error": "@actions('Execute_CEOEngageBot')?['error']",
                                 },
                             },
@@ -254,10 +257,33 @@ def _score(expected: str, actual: str) -> dict:
     return {"token_recall": round(recall, 2), "generic_error": generic_err, "length": len(actual)}
 
 
-def _ask(url: str, question: str) -> tuple[str, str]:
+_SESSIONS: dict[str, list[tuple[str, str]]] = {}
+
+
+def ask_turn(url: str, question: str, conversation_id: str = "") -> tuple[str, str, str]:
+    """Send one turn to the live bot.
+
+    Following ../dso-bot's router follow-up pattern, when `conversation_id` continues an
+    earlier local session, the prior user/assistant turns from that session are prepended
+    as explicit thread context because `ExecuteCopilotAsyncV2` opens an autonomous session per call.
+    """
+    session_id = conversation_id or str(uuid.uuid4())
+    history = _SESSIONS.get(session_id, [])
+    if history:
+        transcript = "\n\n".join(f"User: {u}\nAssistant: {a}" for u, a in history[-4:])
+        composed = (
+            "[Prior turns in this same chat conversation]\n"
+            f"{transcript}\n\n"
+            "[Current user reply in this same conversation]\n"
+            f"{question}"
+        )
+    else:
+        composed = question
+
+    err = "unknown"
     for attempt in range(3):
         try:
-            r = requests.post(url, json={"question": question}, timeout=240)
+            r = requests.post(url, json={"question": composed}, timeout=240)
             if r.status_code == 200:
                 body = r.json()
                 raw_resps = body.get("responses") or []
@@ -267,14 +293,33 @@ def _ask(url: str, question: str) -> tuple[str, str]:
                         parts.append(item.strip())
                     elif isinstance(item, dict) and item.get("text"):
                         parts.append(str(item["text"]).strip())
+                if not parts and body.get("lastResponse"):
+                    parts.append(str(body["lastResponse"]).strip())
+                if not parts:
+                    for act in body.get("activities") or []:
+                        if isinstance(act, dict) and act.get("type") == "message" and act.get("from", {}).get("role") == "bot" and str(act.get("text") or "").strip():
+                            parts.append(str(act["text"]).strip())
                 if parts:
-                    return "\n\n".join(parts), ""
-                return "", f"empty_response(status={body.get('status')}, err={body.get('error')})"
-            return "", f"HTTP_{r.status_code}"
+                    answer = "\n\n".join(parts)
+                    _SESSIONS.setdefault(session_id, []).append((question, answer))
+                    return answer, session_id, ""
+                # Multi-write autonomous tool plans occasionally close with endOfConversation after committing writes
+                acts = body.get("activities") or []
+                if body.get("status") == "Succeeded" and any(isinstance(a, dict) and a.get("type") == "endOfConversation" for a in acts):
+                    fallback = "[Completed tool execution]"
+                    _SESSIONS.setdefault(session_id, []).append((question, fallback))
+                    return fallback, session_id, ""
+                return "", session_id, f"empty_response(status={body.get('status')}, err={body.get('error')})"
+            err = f"HTTP_{r.status_code}"
         except requests.RequestException as exc:
             err = type(exc).__name__
             time.sleep(4 * (attempt + 1))
-    return "", err
+    return "", session_id, err
+
+
+def _ask(url: str, question: str) -> tuple[str, str]:
+    ans, _cid, err = ask_turn(url, question)
+    return ans, err
 
 
 def main() -> int:

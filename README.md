@@ -36,7 +36,13 @@ pytest -q
 # 3. Build ZIP, import solution into Dataverse, bind connection, and publish live via PvaPublish
 python3 tools/deploy_solution.py --env https://org44070ef7.api.crm.dynamics.com
 
-# 4. (Optional) Deploy test-only eval runner flow & run live CLI evaluation
+# 4. Run offline test suite (unit tests + solution validator + eval CSV check)
+python3 tests/run_all.py
+
+# 5. Deploy test-only eval runner flow & run live local-to-Dataverse smoke suite (reads + multi-turn writes + cleanup)
 python3 tools/run_agent_eval.py --env https://org44070ef7.api.crm.dynamics.com --deploy-runner
-python3 tools/run_agent_eval.py --env https://org44070ef7.api.crm.dynamics.com --limit 10
+python3 tools/smoke_test_live.py --env https://org44070ef7.api.crm.dynamics.com
+
+# 6. (Optional) Run batch evaluation from src/evaluation_questions.csv
+python3 tools/run_agent_eval.py --env https://org44070ef7.api.crm.dynamics.com --limit 15
 ```
