@@ -1,0 +1,11 @@
+<botcomponent schemaname="er_ceoengagementbot.action.ListRecapVersions">
+  <componenttype>9</componenttype>
+  <description>Read immutable versioned meeting recap history (er_ceorecapversions) ordered by version number so all prior recap versions (v1, v2, ...) are always preserved and inspectable.</description>
+  <iscustomizable>1</iscustomizable>
+  <name>List CEO Recap Versions</name>
+  <parentbotid>
+    <schemaname>er_ceoengagementbot</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

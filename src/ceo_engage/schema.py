@@ -15,6 +15,8 @@ PUBLISHER_OPTION_PREFIX = 12221
 
 SOLUTION_UNIQUE_NAME = "ceoengageagent"
 SOLUTION_DISPLAY_NAME = "CEO Engagement Agent"
+DATA_SOLUTION_UNIQUE_NAME = "ceoengageagent_data"
+DATA_SOLUTION_DISPLAY_NAME = "CEO Engagement Agent Data"
 BOT_SCHEMA_NAME = "er_ceoengagementbot"
 BOT_DISPLAY_NAME = "CEO Engagement Agent"
 CONN_REF_LOGICAL_NAME = "er_ceodataverse"
@@ -155,6 +157,28 @@ TABLES: Tuple[TableSpec, ...] = (
             ColumnSpec("er_createddate", "Created Date", "date"),
             ColumnSpec("er_version", "Version", "int"),
             ColumnSpec("er_history", "Action History", "memo", max_len=16000),
+        ),
+    ),
+    TableSpec(
+        logical="er_ceorecapversion",
+        entity_set="er_ceorecapversions",
+        display="CEO Recap Version",
+        plural="CEO Recap Versions",
+        description="Immutable versioned meeting recap history (v1, v2, ...) linked to each CEO Engagement so later recaps never overwrite earlier versions.",
+        primary_name="er_name",
+        primary_display="Recap Version Key",
+        alt_key_schema="er_ceorecapversion_key",
+        alt_key_attrs=("er_name",),
+        columns=(
+            ColumnSpec("er_engagementkey", "Engagement Key", "string", max_len=200, required=True),
+            ColumnSpec("er_accountname", "Account Name", "string", max_len=200, required=True),
+            ColumnSpec("er_executivename", "Primary Executive", "string", max_len=200, required=True),
+            ColumnSpec("er_meetingdate", "Meeting Date", "date", required=True),
+            ColumnSpec("er_versionnumber", "Version Number", "int", required=True),
+            ColumnSpec("er_recapcontent", "Recap Notes", "memo", max_len=16000),
+            ColumnSpec("er_outcomesummary", "Outcome Summary", "memo", max_len=8000),
+            ColumnSpec("er_submittedby", "Submitted By", "string", max_len=200),
+            ColumnSpec("er_submitteddate", "Submitted Date", "date"),
         ),
     ),
 )

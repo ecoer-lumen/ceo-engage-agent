@@ -7,7 +7,7 @@
     <Descriptions>
       <Description description="Copilot Studio SLT / CEO Engagement Agent with Dataverse read and write tools." languagecode="1033" />
     </Descriptions>
-    <Version>1.0.5.0</Version>
+    <Version>1.0.6.0</Version>
     <Managed>0</Managed>
     <Publisher>
       <UniqueName>Evan</UniqueName>

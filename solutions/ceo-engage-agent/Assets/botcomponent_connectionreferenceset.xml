@@ -1,0 +1,44 @@
+<botcomponent_connectionreferenceset>
+  <botcomponent_connectionreference botcomponentid.schemaname="er_ceoengagementbot.action.CreateAccount" connectionreferenceid.connectionreferencelogicalname="er_ceodataverse">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+  <botcomponent_connectionreference botcomponentid.schemaname="er_ceoengagementbot.action.CreateAction" connectionreferenceid.connectionreferencelogicalname="er_ceodataverse">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+  <botcomponent_connectionreference botcomponentid.schemaname="er_ceoengagementbot.action.CreateEngagement" connectionreferenceid.connectionreferencelogicalname="er_ceodataverse">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+  <botcomponent_connectionreference botcomponentid.schemaname="er_ceoengagementbot.action.CreateRecapVersion" connectionreferenceid.connectionreferencelogicalname="er_ceodataverse">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+  <botcomponent_connectionreference botcomponentid.schemaname="er_ceoengagementbot.action.ListAccounts" connectionreferenceid.connectionreferencelogicalname="er_ceodataverse">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+  <botcomponent_connectionreference botcomponentid.schemaname="er_ceoengagementbot.action.ListActions" connectionreferenceid.connectionreferencelogicalname="er_ceodataverse">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+  <botcomponent_connectionreference botcomponentid.schemaname="er_ceoengagementbot.action.ListEngagements" connectionreferenceid.connectionreferencelogicalname="er_ceodataverse">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+  <botcomponent_connectionreference botcomponentid.schemaname="er_ceoengagementbot.action.ListRecapVersions" connectionreferenceid.connectionreferencelogicalname="er_ceodataverse">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+  <botcomponent_connectionreference botcomponentid.schemaname="er_ceoengagementbot.action.ListSupportMappings" connectionreferenceid.connectionreferencelogicalname="er_ceodataverse">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+  <botcomponent_connectionreference botcomponentid.schemaname="er_ceoengagementbot.action.ListUsers" connectionreferenceid.connectionreferencelogicalname="er_ceodataverse">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+  <botcomponent_connectionreference botcomponentid.schemaname="er_ceoengagementbot.action.UpdateAccount" connectionreferenceid.connectionreferencelogicalname="er_ceodataverse">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+  <botcomponent_connectionreference botcomponentid.schemaname="er_ceoengagementbot.action.UpdateAction" connectionreferenceid.connectionreferencelogicalname="er_ceodataverse">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+  <botcomponent_connectionreference botcomponentid.schemaname="er_ceoengagementbot.action.UpdateEngagement" connectionreferenceid.connectionreferencelogicalname="er_ceodataverse">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+  <botcomponent_connectionreference botcomponentid.schemaname="er_ceoengagementbot.action.UpdateSupportMapping" connectionreferenceid.connectionreferencelogicalname="er_ceodataverse">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+</botcomponent_connectionreferenceset>

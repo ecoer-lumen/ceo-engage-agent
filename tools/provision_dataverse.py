@@ -24,6 +24,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from ceo_engage.schema import (  # noqa: E402
     CONN_REF_DISPLAY_NAME,
     CONN_REF_LOGICAL_NAME,
+    DATA_SOLUTION_DISPLAY_NAME,
+    DATA_SOLUTION_UNIQUE_NAME,
+    PUBLISHER_UNIQUE_NAME,
     ColumnSpec,
     TABLES,
     TableSpec,
@@ -259,6 +262,87 @@ def provision_table(env_url: str, token: str, table: TableSpec) -> None:
         print(f"    ~ Alternate key {table.alt_key_schema} exists")
 
 
+def ensure_data_solution(env_url: str, token: str) -> None:
+    """Ensure unmanaged `ceoengageagent_data` solution exists in DEV and contains all 6 `er_ceo*` tables."""
+    hdrs = _headers(token)
+    # 1. Resolve publisher Evan
+    pub_r = _req(
+        "get",
+        _api(env_url, f"publishers?$filter=uniquename eq '{PUBLISHER_UNIQUE_NAME}'&$select=publisherid"),
+        headers=hdrs,
+        timeout=30,
+    )
+    pubs = pub_r.json().get("value", []) if pub_r.status_code == 200 else []
+    if not pubs:
+        print(f"  WARN: publisher '{PUBLISHER_UNIQUE_NAME}' not found; skipping data solution packaging.")
+        return
+    pub_id = pubs[0]["publisherid"]
+
+    # 2. Ensure solution `ceoengageagent_data` exists
+    sol_r = _req(
+        "get",
+        _api(env_url, f"solutions?$filter=uniquename eq '{DATA_SOLUTION_UNIQUE_NAME}'&$select=solutionid,version,ismanaged"),
+        headers=hdrs,
+        timeout=30,
+    )
+    sols = sol_r.json().get("value", []) if sol_r.status_code == 200 else []
+    if not sols:
+        cr = _req(
+            "post",
+            _api(env_url, "solutions"),
+            headers=hdrs,
+            json={
+                "uniquename": DATA_SOLUTION_UNIQUE_NAME,
+                "friendlyname": DATA_SOLUTION_DISPLAY_NAME,
+                "version": "1.0.0.0",
+                "description": "Dataverse schema (6 er_ceo* tables) for CEO Engagement Agent. Kept separate from the bot solution so bot upgrades/uninstalls never drop production data.",
+                "publisherid@odata.bind": f"/publishers({pub_id})",
+            },
+            timeout=30,
+        )
+        if cr.status_code not in (200, 201, 204):
+            print(f"  WARN creating {DATA_SOLUTION_UNIQUE_NAME}: {cr.status_code} {cr.text[:250]}")
+            return
+        print(f"  + Created unmanaged data solution '{DATA_SOLUTION_UNIQUE_NAME}'.")
+    else:
+        if sols[0].get("ismanaged"):
+            print(f"  ~ '{DATA_SOLUTION_UNIQUE_NAME}' is Managed in this environment; skipping unmanaged AddSolutionComponent.")
+            return
+        print(f"  ~ Data solution '{DATA_SOLUTION_UNIQUE_NAME}' exists (v{sols[0].get('version')}).")
+
+    # 3. Add every er_ceo* table (ComponentType=1, IncludeSubcomponents=True) into ceoengageagent_data
+    added = 0
+    for table in TABLES:
+        er = _req(
+            "get",
+            _api(env_url, f"EntityDefinitions(LogicalName='{table.logical}')?$select=MetadataId"),
+            headers=hdrs,
+            timeout=30,
+        )
+        if er.status_code != 200:
+            print(f"  WARN: could not resolve MetadataId for {table.logical}")
+            continue
+        meta_id = er.json()["MetadataId"]
+        ar = _req(
+            "post",
+            _api(env_url, "AddSolutionComponent"),
+            headers=hdrs,
+            json={
+                "ComponentId": meta_id,
+                "ComponentType": 1,
+                "SolutionUniqueName": DATA_SOLUTION_UNIQUE_NAME,
+                "AddRequiredComponents": False,
+                "DoNotIncludeSubcomponents": False,
+            },
+            timeout=60,
+        )
+        if ar.status_code in (200, 204):
+            added += 1
+        else:
+            print(f"  WARN adding {table.logical} to {DATA_SOLUTION_UNIQUE_NAME}: {ar.status_code} {ar.text[:200]}")
+    print(f"  + Packaged {added}/{len(TABLES)} Dataverse tables into '{DATA_SOLUTION_UNIQUE_NAME}'.")
+
+
 def publish_tables(env_url: str, token: str) -> None:
     entities_xml = "".join(f"<entity>{t.logical}</entity>" for t in TABLES)
     payload = {"ParameterXml": f"<importexportxml><entities>{entities_xml}</entities></importexportxml>"}
@@ -407,6 +491,7 @@ def main() -> None:
         for t in TABLES:
             provision_table(args.env, _get_token(args.env), t)
         publish_tables(args.env, _get_token(args.env))
+        ensure_data_solution(args.env, _get_token(args.env))
         ensure_connection_reference(args.env, _get_token(args.env))
 
     if args.clean_seed:

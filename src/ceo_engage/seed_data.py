@@ -827,10 +827,28 @@ ACTIONS = [
     },
 ]
 
+RECAP_VERSIONS = [
+    {
+        "er_name": f"{e['er_engagementkey']}-v{e['er_recapversion']}",
+        "er_engagementkey": e["er_engagementkey"],
+        "er_accountname": e["er_accountname"],
+        "er_executivename": e["er_executivename"],
+        "er_meetingdate": e["er_meetingdate"],
+        "er_versionnumber": e["er_recapversion"],
+        "er_recapcontent": e["er_recapcontent"],
+        "er_outcomesummary": e["er_outcomesummary"],
+        "er_submittedby": e["er_submittedby"],
+        "er_submitteddate": e["er_meetingdate"],
+    }
+    for e in ENGAGEMENTS
+    if int(e.get("er_recapversion") or 0) >= 1
+]
+
 SEED_BY_ENTITY_SET = {
     "er_ceousers": ("er_email", USERS),
     "er_ceosupportmappings": ("er_name", SUPPORT_MAPPINGS),
     "er_ceoaccounts": ("er_name", ACCOUNTS),
     "er_ceoengagements": ("er_engagementkey", ENGAGEMENTS),
     "er_ceoactions": ("er_name", ACTIONS),
+    "er_ceorecapversions": ("er_name", RECAP_VERSIONS),
 }

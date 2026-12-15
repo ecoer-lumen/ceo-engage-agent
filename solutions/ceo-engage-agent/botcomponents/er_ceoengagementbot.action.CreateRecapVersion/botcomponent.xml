@@ -1,0 +1,11 @@
+<botcomponent schemaname="er_ceoengagementbot.action.CreateRecapVersion">
+  <componenttype>9</componenttype>
+  <description>Insert an immutable recap version row (v1, v2, ...) in er_ceorecapversions ONLY after explicit user approval of a recap preview so prior recap versions are never lost.</description>
+  <iscustomizable>1</iscustomizable>
+  <name>Create CEO Recap Version</name>
+  <parentbotid>
+    <schemaname>er_ceoengagementbot</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

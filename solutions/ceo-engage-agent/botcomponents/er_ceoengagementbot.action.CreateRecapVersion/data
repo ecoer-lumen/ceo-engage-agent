@@ -1,0 +1,166 @@
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: organization
+    value: current
+
+  - kind: ManualTaskInput
+    propertyName: entityName
+    value: er_ceorecapversions
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_name'
+    description: "Unique version key such as ENG-204-v1 or ENG-204-v2"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_engagementkey'
+    description: "Parent engagement key such as ENG-204"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_accountname'
+    description: "Resolved Account Name"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_executivename'
+    description: "Primary Executive full name"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_meetingdate'
+    description: "ISO date YYYY-MM-DD"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_versionnumber'
+    description: "1-based recap version integer (1, 2, ...)"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_recapcontent'
+    description: "Approved recap notes for this specific version"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_outcomesummary'
+    description: "Approved outcome summary for this specific version"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_submittedby'
+    description: "Signed-in submitter full name"
+    shouldPromptUser: false
+
+  - kind: AutomaticTaskInput
+    propertyName: item.'er_submitteddate'
+    description: "Submission ISO date YYYY-MM-DD"
+    shouldPromptUser: false
+
+modelDisplayName: "Create CEO Recap Version"
+modelDescription: "Insert an immutable recap version record in er_ceorecapversions ONLY after explicit user approval ('save recap' / 'yes'). Never overwrite prior versions."
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: er_ceodataverse
+  connectionProperties:
+    name: er_ceodataverse
+    mode: Maker
+
+  operationId: CreateRecordWithOrganization
+  dynamicInputSchema:
+    properties:
+      organization:
+        displayName: Environment
+        description: Choose an environment
+        isRequired: true
+        order: 0
+        dynamicValuesConfig:
+          capability: List
+        type: String
+
+      entityName:
+        displayName: Table name
+        description: Choose a table
+        isRequired: true
+        order: 1
+        dynamicValuesConfig:
+          capability: List
+        type: String
+
+      item:
+        displayName: Row Item
+        description: Row fields to write
+        isRequired: true
+        order: 2
+        type:
+          kind: Record
+          properties:
+            er_name:
+              displayName: "er_name"
+              description: "Unique version key such as ENG-204-v1 or ENG-204-v2"
+              order: 0
+              type: String
+
+            er_engagementkey:
+              displayName: "er_engagementkey"
+              description: "Parent engagement key such as ENG-204"
+              order: 1
+              type: String
+
+            er_accountname:
+              displayName: "er_accountname"
+              description: "Resolved Account Name"
+              order: 2
+              type: String
+
+            er_executivename:
+              displayName: "er_executivename"
+              description: "Primary Executive full name"
+              order: 3
+              type: String
+
+            er_meetingdate:
+              displayName: "er_meetingdate"
+              description: "ISO date YYYY-MM-DD"
+              order: 4
+              type: String
+
+            er_versionnumber:
+              displayName: "er_versionnumber"
+              description: "1-based recap version integer (1, 2, ...)"
+              order: 5
+              type: Number
+
+            er_recapcontent:
+              displayName: "er_recapcontent"
+              description: "Approved recap notes for this specific version"
+              order: 6
+              type: String
+
+            er_outcomesummary:
+              displayName: "er_outcomesummary"
+              description: "Approved outcome summary for this specific version"
+              order: 7
+              type: String
+
+            er_submittedby:
+              displayName: "er_submittedby"
+              description: "Signed-in submitter full name"
+              order: 8
+              type: String
+
+            er_submitteddate:
+              displayName: "er_submitteddate"
+              description: "Submission ISO date YYYY-MM-DD"
+              order: 9
+              type: String
+
+  dynamicOutputSchema:
+    kind: Record
+    properties:
+      er_ceorecapversionid:
+        order: 0
+        type: String
+
+outputMode: All

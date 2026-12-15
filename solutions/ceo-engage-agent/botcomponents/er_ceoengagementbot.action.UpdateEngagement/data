@@ -34,12 +34,12 @@ inputs:
 
   - kind: AutomaticTaskInput
     propertyName: item.'er_recapcontent'
-    description: "Approved recap content"
+    description: "Combined version-labelled recap notes preserving ALL prior versions (e.g. '[v1] ... | [v2] ...') \u2014 NEVER discard v1"
     shouldPromptUser: false
 
   - kind: AutomaticTaskInput
     propertyName: item.'er_outcomesummary'
-    description: "Approved outcome summary"
+    description: "Combined version-labelled outcome summary preserving ALL prior versions (e.g. '[v1] ... | [v2] ...') \u2014 NEVER discard v1"
     shouldPromptUser: false
 
 modelDisplayName: "Update Planned Engagement or Recap"
@@ -113,13 +113,13 @@ action:
 
             er_recapcontent:
               displayName: "er_recapcontent"
-              description: "Approved recap content"
+              description: "Combined version-labelled recap notes preserving ALL prior versions (e.g. '[v1] ... | [v2] ...') \u2014 NEVER discard v1"
               order: 4
               type: String
 
             er_outcomesummary:
               displayName: "er_outcomesummary"
-              description: "Approved outcome summary"
+              description: "Combined version-labelled outcome summary preserving ALL prior versions (e.g. '[v1] ... | [v2] ...') \u2014 NEVER discard v1"
               order: 5
               type: String
 

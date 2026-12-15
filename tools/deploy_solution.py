@@ -224,6 +224,37 @@ def bind_and_publish_bot(env_url: str) -> str:
                 print(f"  WARN linking {comp['schemaname']} -> {CONN_REF_LOGICAL_NAME}: {lr.status_code} {lr.text[:200]}")
         print(f"  ✅ Linked {linked}/{len(action_comps)} Dataverse connector actions to '{CONN_REF_LOGICAL_NAME}'.")
 
+        # Register every botcomponent_connectionreference row (ComponentType=10220) in the unmanaged
+        # solution so ExportSolution / Power Platform Pipelines natively emits
+        # Assets/botcomponent_connectionreferenceset.xml on Managed promotions!
+        sol_check = requests.get(
+            _api(env_url, "solutions?$filter=uniquename eq 'ceoengageagent'&$select=ismanaged"),
+            headers=hdrs,
+            timeout=30,
+        ).json().get("value", [])
+        if sol_check and not sol_check[0].get("ismanaged"):
+            bcr_rows = requests.get(
+                _api(env_url, f"botcomponent_connectionreferenceset?$filter=connectionreferenceid eq {ref_id}&$select=botcomponent_connectionreferenceid"),
+                headers=hdrs,
+                timeout=30,
+            ).json().get("value", [])
+            reg = 0
+            for brow in bcr_rows:
+                ar = requests.post(
+                    _api(env_url, "AddSolutionComponent"),
+                    headers=hdrs,
+                    json={
+                        "ComponentId": brow["botcomponent_connectionreferenceid"],
+                        "ComponentType": 10220,
+                        "SolutionUniqueName": "ceoengageagent",
+                        "AddRequiredComponents": False,
+                    },
+                    timeout=30,
+                )
+                if ar.status_code in (200, 204):
+                    reg += 1
+            print(f"  ✅ Registered {reg}/{len(bcr_rows)} botcomponent_connectionreference links (type 10220) in solution.")
+
     prev_state = requests.get(
         _api(env_url, f"bots({bot_id})?$select=publishedon,synchronizationstatus"),
         headers=hdrs,

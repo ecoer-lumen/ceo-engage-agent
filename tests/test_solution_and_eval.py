@@ -11,13 +11,15 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "tools"))
 
 from ceo_engage.schema import BOT_SCHEMA_NAME, CONN_REF_LOGICAL_NAME, TABLES, VALID_ACTION_STATUSES  # noqa: E402
 from ceo_engage.seed_data import ACCOUNTS, ACTIONS, ENGAGEMENTS, SEED_BY_ENTITY_SET, SUPPORT_MAPPINGS, USERS  # noqa: E402
+import generate_multiturn_eval as multiturn  # noqa: E402
 
 
 def test_dataverse_schema_and_seed_integrity():
-    assert len(TABLES) == 5
+    assert len(TABLES) == 6
     for table in TABLES:
         key_col, rows = SEED_BY_ENTITY_SET[table.entity_set]
         assert rows, f"No seed rows for {table.entity_set}"
@@ -70,6 +72,71 @@ def test_copilot_studio_evaluation_csv_format():
             assert len(srows) > 0
 
 
+def test_multiturn_evaluation_matches_studio_template_and_limits(tmp_path, monkeypatch):
+    for csv_path, cases, attr in (
+        (ROOT / "src" / "evaluation_multiturn.csv", multiturn.CASES, "OUTPUT"),
+        (ROOT / "src" / "evaluation_multiturn_nonadmin.csv", multiturn.NONADMIN_CASES, "OUTPUT_NONADMIN"),
+    ):
+        raw = csv_path.read_bytes()
+        assert not raw.startswith(b"\xef\xbb\xbf"), f"Avoid UTF-8 BOM in {csv_path.name}"
+        assert not raw.startswith(b'"#') and not raw.startswith(b"#"), f"Omit export-only # lines in {csv_path.name}"
+
+        with csv_path.open(encoding="utf-8", newline="") as handle:
+            rows = list(csv.reader(handle))
+
+        assert rows[0] == ["conversationNumber", "question", "response"]
+        data_rows = rows[1:]
+        assert all(len(row) == 3 and all(value.strip() for value in row) for row in data_rows)
+
+        expected = [
+            [str(number), question, response]
+            for number, case in enumerate(cases, 1)
+            for question, response in case["turns"]
+        ]
+        assert data_rows == expected
+
+        # Enforce strict Copilot Studio Conversations limits across all tenants.
+        assert len(cases) <= multiturn.MAX_CONVERSATIONS
+        for idx, case in enumerate(cases, 1):
+            assert 2 <= len(case["turns"]) <= multiturn.MAX_TURNS_PER_CONVERSATION, f"{csv_path.name} Conv {idx} turn count"
+            for q, _ in case["turns"]:
+                assert len(q) <= multiturn.MAX_QUESTION_CHARS, f"{csv_path.name} Conv {idx} question > {multiturn.MAX_QUESTION_CHARS} chars"
+
+    tool_csv = ROOT / "src" / "evaluation_tool_use.csv"
+    assert tool_csv.is_file()
+    with tool_csv.open(encoding="utf-8", newline="") as handle:
+        trows = list(csv.DictReader(handle))
+        assert len(trows) == len(multiturn.TOOL_USE_CASES)
+
+    out_main = tmp_path / "eval.csv"
+    out_nonadmin = tmp_path / "eval_nonadmin.csv"
+    out_tool = tmp_path / "eval_tool.csv"
+    monkeypatch.setattr(multiturn, "OUTPUT", out_main)
+    monkeypatch.setattr(multiturn, "OUTPUT_NONADMIN", out_nonadmin)
+    monkeypatch.setattr(multiturn, "OUTPUT_TOOL_USE", out_tool)
+    multiturn.main()
+    assert out_main.read_bytes() == (ROOT / "src" / "evaluation_multiturn.csv").read_bytes()
+    assert out_nonadmin.read_bytes() == (ROOT / "src" / "evaluation_multiturn_nonadmin.csv").read_bytes()
+    assert out_tool.read_bytes() == tool_csv.read_bytes()
+
+
+def test_multiturn_evaluation_covers_features_and_write_deletion_requests():
+    features = {tag for case in multiturn.CASES for tag in case["features"].split()}
+    assert features == {f"F-{number:02d}" for number in range(1, 20)}
+    write_cases = [case for case in multiturn.CASES if case.get("write")]
+    assert len(write_cases) >= 8
+    for case in multiturn.CASES:
+        turns = case["turns"]
+        assert len(turns) >= 2
+        assert all("adaptive card" not in text.lower() for turn in turns for text in turn)
+        if case.get("write"):
+            delete_indexes = [i for i, (q, _) in enumerate(turns) if q.lower().startswith("delete ")]
+            assert delete_indexes, turns[0][0]
+            assert delete_indexes[-1] < len(turns) - 1, "Verify the record after the deletion request"
+            for index in delete_indexes:
+                assert "delete" in turns[index][1].lower() or "deletion" in turns[index][1].lower()
+
+
 def test_solution_structure_and_yaml_validity():
     sol_dir = ROOT / "solutions" / "ceo-engage-agent"
     assert (sol_dir / "solution.xml").is_file()
@@ -103,14 +170,25 @@ def test_solution_structure_and_yaml_validity():
         elif ".topic." in comp.name:
             topic_names.add(comp.name.split(".topic.", 1)[1])
 
-    # Verify both Read and Write Dataverse tools exist
+    # Verify both Read and Write Dataverse tools exist (including Recap Version History)
     expected_actions = {
-        "ListUsers", "ListSupportMappings", "ListAccounts", "ListEngagements", "ListActions",
+        "ListUsers", "ListSupportMappings", "ListAccounts", "ListEngagements", "ListActions", "ListRecapVersions",
         "CreateAccount", "UpdateAccount", "CreateEngagement", "UpdateEngagement",
-        "CreateAction", "UpdateAction", "UpdateSupportMapping",
+        "CreateAction", "UpdateAction", "UpdateSupportMapping", "CreateRecapVersion",
     }
     assert expected_actions <= action_names
     assert "DeleteRefusal" in topic_names
+
+    # Verify native Assets/botcomponent_connectionreferenceset.xml links every .action.* component
+    assets_xml = sol_dir / "Assets" / "botcomponent_connectionreferenceset.xml"
+    assert assets_xml.is_file(), "Missing Assets/botcomponent_connectionreferenceset.xml for Managed ALM!"
+    atree = ET.parse(assets_xml)
+    linked_actions = {
+        el.attrib["botcomponentid.schemaname"].split(".action.", 1)[1]
+        for el in atree.findall(".//botcomponent_connectionreference")
+        if el.attrib.get("connectionreferenceid.connectionreferencelogicalname") == CONN_REF_LOGICAL_NAME
+    }
+    assert expected_actions <= linked_actions
 
     # Run validate_solution.sh against unpacked solution directory
     res = subprocess.run(["bash", str(ROOT / "tools" / "validate_solution.sh"), str(sol_dir)], capture_output=True, text=True)

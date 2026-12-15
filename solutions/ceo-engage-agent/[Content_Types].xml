@@ -5,9 +5,11 @@
   <Override PartName="/botcomponents/er_ceoengagementbot.action.CreateAccount/data" ContentType="application/octet-stream" />
   <Override PartName="/botcomponents/er_ceoengagementbot.action.CreateAction/data" ContentType="application/octet-stream" />
   <Override PartName="/botcomponents/er_ceoengagementbot.action.CreateEngagement/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.action.CreateRecapVersion/data" ContentType="application/octet-stream" />
   <Override PartName="/botcomponents/er_ceoengagementbot.action.ListAccounts/data" ContentType="application/octet-stream" />
   <Override PartName="/botcomponents/er_ceoengagementbot.action.ListActions/data" ContentType="application/octet-stream" />
   <Override PartName="/botcomponents/er_ceoengagementbot.action.ListEngagements/data" ContentType="application/octet-stream" />
+  <Override PartName="/botcomponents/er_ceoengagementbot.action.ListRecapVersions/data" ContentType="application/octet-stream" />
   <Override PartName="/botcomponents/er_ceoengagementbot.action.ListSupportMappings/data" ContentType="application/octet-stream" />
   <Override PartName="/botcomponents/er_ceoengagementbot.action.ListUsers/data" ContentType="application/octet-stream" />
   <Override PartName="/botcomponents/er_ceoengagementbot.action.UpdateAccount/data" ContentType="application/octet-stream" />
