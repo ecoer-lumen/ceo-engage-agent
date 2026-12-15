@@ -181,7 +181,7 @@ USERS = [
         "er_lastname": "Moench",
         "er_email": "sarah.moench@lumen.com",
         "er_rolename": "Executive Assistant",
-        "er_supportedexecutives": "Kate Johnson",
+        "er_supportedexecutives": "All, Kate Johnson, Jim Fowler, Chris Stansbury, Madhuriya Bhati",
         "er_cosname": "",
         "er_eaname": "",
     },
