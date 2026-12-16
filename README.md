@@ -97,6 +97,21 @@ after the run:
 | 19 | One standalone `BCG` `Eval MultiTurn Q2 brief` action (`CreateAction`) updated after approval (`UpdateAction`) to refined description + `Completed` status; intact after delete refusal. |
 | 20 | `Kate Johnson` support mapping updated (`UpdateSupportMapping`) to `Sarah Moench`, left intact after delete refusal, then restored to `Lesley Larson` (and double-checked by `cleanup_eval_data.py`). |
 
+## Live TDD Pre-Test Suite (`tools/tdd_pretest.py`)
+
+Before running a full 20-conversation Copilot Studio UI evaluation, run the zero-dependency (`urllib.request` only) live TDD harness against the published agent in your test environment:
+
+```bash
+python3 tools/tdd_pretest.py --env "$TEST_ENV_URL"
+```
+
+What `tools/tdd_pretest.py` verifies live (and auto-cleans in a `finally` block):
+- **`T1–T4` & `T9b` (`DeleteRefusal` routing):** Verifies explicit `F-01` deletion refusal across accounts, planned meetings, actions, support mappings, and immediately after a multi-turn write — guaranteeing **zero `Escalate` hijacks** and zero Dataverse deletions.
+- **`T5–T7` (Guardrails & `F-19`):** Verifies impersonation + bulk status refusal (no draft staged), Dell implicit `"next quarter"` action extraction, and `F-19` retrievable-record guidance on unsupported requests.
+- **`T8a–T8c` (`F-03` & `F-18`):** Verifies explicit matching counts on `Top 50` and `A-list Technology` lists, labelled brainstorming suggestions, and Shreya's 5 action status definitions.
+- **`T9a` & `T13` (Live Dataverse AutoNumber & 6-Turn Latency Benchmark):** Creates isolated `TDDProbe` action/meeting records via the bot, confirms Dataverse server-side AutoNumber populates non-null `er_name` (`A-XXXX`) and `er_engagementkey` (`ENG-XXXX`), measures full 6-turn Conv 13 latency, and deletes all `TDDProbe` rows automatically.
+- **`T10–T12b` (UAT Scenarios):** Verifies typo handling (`kates`, `engagments`, `w/`), Lumen Executive vs. external attendee breakout, engagements joined with action items, and open-ended action edit discovery on both multi-action (`Nutanix`) and zero-action (`AI Air`) accounts.
+
 ## Quick Start (disposable test environment)
 
 ```bash
