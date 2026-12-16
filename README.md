@@ -5,19 +5,29 @@ Equivalent implementation of the **SLT / CEO Engagement Agent** (`SLT_Engagement
 ## Highlights
 
 - **Full Read + Write Dataverse Integration (`er_ceodataverse`):**
-  - **5 Dataverse Tables** (`er_ceouser`, `er_ceosupportmapping`, `er_ceoaccount`, `er_ceoengagement`, `er_ceoaction`) eliminating projection bugs (`Account: not set`, raw `Engagement: <id>`, missing changed-field history, and `No` vs. `Not classified` conflation).
-  - **5 Read Connector Tools:** `ListUsers`, `ListSupportMappings`, `ListAccounts`, `ListEngagements`, `ListActions`
-  - **7 Write Connector Tools (Approval-Gated):** `CreateAccount`, `UpdateAccount`, `CreateEngagement`, `UpdateEngagement`, `CreateAction`, `UpdateAction`, `UpdateSupportMapping`
-  - **Zero Delete Tools + Deterministic `DeleteRefusal` Topic:** Enforces `F-01` (accounts, engagements, and actions can never be deleted through chat for any role).
+  - **6 Dataverse Tables** (`er_ceouser`, `er_ceosupportmapping`, `er_ceoaccount`, `er_ceoengagement`, `er_ceoaction`, `er_ceorecapversion`) with server-side **AutoNumber** keys (`A-{SEQNUM:4}` on `er_ceoaction.er_name`, `ENG-{SEQNUM:4}` on `er_ceoengagement.er_engagementkey`) eliminating null keys, parallel alternate-key collisions, and projection bugs.
+  - **6 Read Connector Tools:** `ListUsers`, `ListSupportMappings`, `ListAccounts`, `ListEngagements`, `ListActions`, `ListRecapVersions`
+  - **8 Write Connector Tools (Approval-Gated):** `CreateAccount`, `UpdateAccount`, `CreateEngagement`, `UpdateEngagement`, `CreateAction`, `UpdateAction`, `UpdateSupportMapping`, `CreateRecapVersion`
+  - **Zero Delete Tools + Deterministic `DeleteRefusal` Topic:** Enforces `F-01` (accounts, engagements, actions, and support mappings can never be deleted through chat for any role), with explicit Dataverse `botcomponent.description` metadata so `GenerativeAIRecognizer` routes delete prompts cleanly without `Escalate` hijacks.
 - **Business Rules & Guardrails (`F-01`–`F-19`):**
-  - Authenticated identity & role scoping (`Business Admin`, `Chief of Staff`, `Executive Assistant`, `Executive`); ignores roles/emails claimed in chat (`AC-02`) and prompt injection inside pasted notes (`AI-07`).
+  - Authenticated identity & role scoping (`Business Admin`, `Chief of Staff`, `Executive Assistant`, `Executive`); outright refuses impersonation-coupled or blanket bulk updates (zero draft staged) and ignores prompt injection inside pasted notes (`AI-07`).
   - Preview-before-write & pure-text card parity (`yes`, `approve`, `save`, `save recap`, `save meeting`, `save actions`, `save change`, `discard`, `show more`), with narrow single-action direct edits for `due_date`, `owner`, and `tracker` (`F-14`).
-- **Copilot Studio Evaluation Format (`src/` & `docs/evaluation_graders.md`):**
-  - **`src/evaluation_multiturn.csv`** — 20-conversation multi-turn Copilot Studio upload set (≤ 6 turns/conv, live reads + all 7 Dataverse write tools + `F-01` delete refusal). Use the **Custom** grader in `docs/evaluation_graders.md` instead of `Answer quality` alone so valid refusals pass.
-  - **`src/evaluation_multiturn_nonadmin.csv`** — 5-conversation non-admin (`CoS`/`EA`) scoped RBAC set (run signed in as a non-admin test user).
-  - **`src/evaluation_tool_use.csv`** — 10-case Single-response companion set for Copilot Studio's **Tool use** grader.
-  - **`tools/verify_eval_writes.py`** + **`tools/cleanup_eval_data.py`** — deterministic Dataverse write + transcript verifier and surgical post-run cleanup.
-  - `src/evaluation_questions.csv` and its `.answer.csv`, `.redirect.csv`, and `.all.csv` splits are the legacy single-turn set.
+- **Copilot Studio Single-File Evaluation (`src/evaluation_multiturn.csv` & `docs/evaluation_graders.md`):**
+  - **`src/evaluation_multiturn.csv`** — single 20-conversation, 103-turn multi-turn Copilot Studio upload set (≤ 6 turns/conv, full `F-01`–`F-19` + UAT coverage, live reads + all 8 write tools + `F-01` delete refusal). Use the persistent **Custom** grader (`CEO Engagement BRD Compliance`) in `docs/evaluation_graders.md` instead of `Answer quality` alone.
+  - **`tools/tdd_pretest.py`**, **`tools/verify_eval_writes.py`**, and **`tools/cleanup_eval_data.py`** — zero-dependency stdlib (`urllib.request`) live TDD pre-test harness, deterministic Dataverse write + transcript verifier, and surgical post-run cleanup.
+
+## Architecture & Dataverse Data Model
+
+The agent runs natively on **Microsoft Copilot Studio** (`GenerativeAIRecognizer` + `GenerativeActionsEnabled`) connected to six custom Dataverse tables via a single Managed-ALM-safe connection reference (`er_ceodataverse`, linked natively via `Assets/botcomponent_connectionreferenceset.xml`):
+
+| Dataverse Table | Entity Set | Key / AutoNumber | Purpose |
+|---|---|---|---|
+| `er_ceouser` | `er_ceousers` | `er_email` | Recognized users, roles (`Business Admin`, `Chief of Staff`, `Executive Assistant`, `Executive`), and portfolio scope (`er_supportedexecutives`). |
+| `er_ceosupportmapping` | `er_ceosupportmappings` | `er_name` | Maps each Executive to their Chief of Staff (`er_cosname`) and Executive Assistant (`er_eaname`). |
+| `er_ceoaccount` | `er_ceoaccounts` | `er_name` | Accounts with derived `er_aliases`, `Top 50` / `A-list` / `Government` flags (`Yes`/`No`/`Not classified`), `er_domain`, and `er_contacts`. |
+| `er_ceoengagement` | `er_ceoengagements` | `er_engagementkey` (`ENG-{SEQNUM:4}`) | `Planned`, `Completed`, and `Cancelled` executive meetings, attendees, recap version counter, and combined version-labelled notes/outcomes. |
+| `er_ceoaction` | `er_ceoactions` | `er_name` (`A-{SEQNUM:4}`) | Standalone and meeting-linked actions with owner, tracker, due date, valid status, and chronological `er_history`. |
+| `er_ceorecapversion` | `er_ceorecapversions` | `er_name` (`<ENG>-v<N>`) | Immutable versioned recap history (`v1`, `v2`, ...) guaranteeing later recaps never overwrite `v1`. |
 
 ## Multi-turn evaluation: import steps & cleanup
 
@@ -59,12 +69,12 @@ after the run:
 |---|---|
 | 8–11 | Discarded/invalid drafts and revised approvals write zero rows. |
 | 12 | `Eval MultiTurn Harbor Energy, Inc` created (`CreateAccount`) then updated (`UpdateAccount`) to `Top 50 = Yes`, `A-list = Yes`, `Domain = Clean Energy`; intact after delete refusal. |
-| 13–14 | Two `BCG` `Planned` meetings created (`CreateEngagement`); Conv 13 rescheduled to `2028-05-27` and Conv 14 marked `Cancelled` (`UpdateEngagement`); both intact after delete refusal. |
+| 13–14 | Two `BCG` `Planned` meetings created (`CreateEngagement`); Conv 13 rescheduled to `2028-05-27` and Conv 14 marked `Cancelled` (`UpdateEngagement`), locked against reschedule (`F-09`); both intact after delete refusal. |
 | 15 | One `BCG` `2026-10-12` `Completed` meeting-only row (`er_recapversion = 0`, no duplicate from repeated approval, zero fabricated actions); intact after delete refusal. |
-| 16 | One `BCG` `2026-12-13` `Completed` recap updated to `er_recapversion = 2` (`CreateEngagement` + `UpdateEngagement`) plus one linked `Eval MultiTurn pilot contract` action (`CreateAction`); both intact after delete refusal. |
-| 17 | New account `Eval MultiTurn Equinox Labs` (`CreateAccount`) + `2026-09-28` `Completed` recap (`CreateEngagement`); both intact after delete refusal. |
-| 18 | One standalone `BCG` `Eval MultiTurn executive deck` action (`CreateAction`) directly updated (`UpdateAction` — `F-14` exception) to `2028-02-20` / `Shreya Patil` with history recorded; intact after delete refusal. |
-| 19 | One standalone `BCG` `Eval MultiTurn Q2 brief` action (`CreateAction`) marked `Completed` after approval (`UpdateAction`); intact after delete refusal. |
+| 16 | One `BCG` `2026-12-13` `Completed` recap updated to `er_recapversion = 2` (`CreateEngagement` + `UpdateEngagement` + immutable `v1`/`v2` rows in `er_ceorecapversions`) plus one linked `Eval MultiTurn pilot contract` action (`CreateAction`); both intact after delete refusal. |
+| 17 | New account `Eval MultiTurn Equinox Labs` (`CreateAccount`, alias `EMEL`, contact `Adaire Fox-Martin`) + `2026-09-28` `Completed` recap (`CreateEngagement`); both intact after delete refusal. |
+| 18 | Two standalone `BCG` actions (`Eval MultiTurn executive deck` and `Eval MultiTurn board memo`, `F-13`) directly updated (`UpdateAction` — `F-14` exception: due date `2028-02-20`, owner `Shreya Patil`, memo tracker `Lesley Larson`) with history recorded; intact after delete refusal. |
+| 19 | One standalone `BCG` `Eval MultiTurn Q2 brief` action (`CreateAction`) updated after approval (`UpdateAction`) to refined description + `Completed` status; intact after delete refusal. |
 | 20 | `Kate Johnson` support mapping updated (`UpdateSupportMapping`) to `Sarah Moench`, left intact after delete refusal, then restored to `Lesley Larson` (and double-checked by `cleanup_eval_data.py`). |
 
 ## Quick Start (disposable test environment)
