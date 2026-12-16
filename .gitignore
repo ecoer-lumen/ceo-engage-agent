@@ -1,14 +1,32 @@
-# Python / virtualenvs
+# Python / virtualenvs / caches
 __pycache__/
 *.py[cod]
 .venv/
+venv/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
-# Built solution archives & local secrets
+# OS / Editor / Office lock & temp files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+~$*
+
+# Exported evaluation reports, built archives & binary documents
+# Keep only the tracked single-file evaluation input template under src/
+*.csv
+!src/evaluation_multiturn.csv
 *.zip
+*.pdf
+*.docx
+
+# Local secrets & runtime outputs
 .env
 .env.local
 tools/.env.local
 runs/
 flows/backups/
-.DS_Store
