@@ -150,3 +150,17 @@ python3 tools/verify_env_health.py --env "https://org0aec1e6b.api.crm.dynamics.c
 Do not run `tools/smoke_test_live.py` in a shared environment: its cleanup matches broad
 `SmokeTest`, `A-99`, and `ENG-99` patterns. Its follow-ups replay prior text rather than
 continuing an actual Copilot Studio session.
+
+## Pre-PROD Promotion & Troubleshooting Runbook
+
+### Pre-PROD Release Checklist
+1. **Clean Dataverse before every UI evaluation:** Run `python3 tools/cleanup_eval_data.py --env "$TEST_ENV_URL" --dry-run` and confirm `0` leftover `Eval MultiTurn` rows (stale rows cause duplicate-key conflicts in Conversations 12–19).
+2. **Verify live publish timestamp:** Run `python3 tools/verify_env_health.py --env "$TEST_ENV_URL"` and confirm `publishedon` matches your latest `deploy_solution.py` run with `errors=0` and `14/14` Dataverse links.
+3. **Run live TDD pre-test:** `python3 tools/tdd_pretest.py --env "$TEST_ENV_URL"` → confirm all probes pass with zero `Escalate` hijacks and non-null AutoNumber keys.
+4. **Run single-file Copilot Studio Evaluation:** Upload `src/evaluation_multiturn.csv` under **Conversations** with **only** your saved **`CEO Engagement BRD Compliance`** Custom grader (remove `Answer quality`), then run `verify_eval_writes.py --env ... --audit-csv ...` (`10/10` Dataverse checks) and `cleanup_eval_data.py`.
+5. **Non-Admin RBAC UAT (`F-01`):** Because a single Copilot Studio evaluation executes under one signed-in Entra identity, sign in as a non-admin Chief of Staff or Executive Assistant (e.g., Denise Smith) and verify the 5-prompt RBAC checklist in `docs/evaluation_graders.md` before promoting to PROD.
+
+### Common Evaluation Pitfalls
+- **`Answer quality` fails Convs 6, 9, or 17:** Expected when `Answer quality` is left enabled — Microsoft's built-in abstention criterion penalizes valid `F-01` refusals and vague-date clarifications. Use the saved **`CEO Engagement BRD Compliance`** Custom grader instead.
+- **Entire conversation exported as `undefined` even though Dataverse writes succeeded:** Occurs when a single turn hits Copilot Studio Evaluation's per-conversation timeout under 20-way concurrent load. Always check `verify_eval_writes.py --env "$TEST_ENV_URL"` alongside the CSV and confirm `cleanup_eval_data.py` was run beforehand.
+- **`DeleteRefusal` vs. `Escalate` routing:** `DeleteRefusal` requires a populated `<description>` in `botcomponent.xml` (Dataverse `botcomponent.description`) so `GenerativeAIRecognizer` discovers it; never put negative delete keywords inside `Escalate`.
