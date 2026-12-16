@@ -10,7 +10,7 @@ inputs:
 
   - kind: AutomaticTaskInput
     propertyName: item.'er_name'
-    description: "Public action reference such as A-220"
+    description: "Unique parallel-safe public action reference such as A-4821 (4-digit number verified unused in ListActions; never guess sequential A-212)"
     shouldPromptUser: false
 
   - kind: AutomaticTaskInput
@@ -113,7 +113,7 @@ action:
           properties:
             er_name:
               displayName: "er_name"
-              description: "Public action reference such as A-220"
+              description: "Unique parallel-safe public action reference such as A-4821 (4-digit number verified unused in ListActions; never guess sequential A-212)"
               order: 0
               type: String
 

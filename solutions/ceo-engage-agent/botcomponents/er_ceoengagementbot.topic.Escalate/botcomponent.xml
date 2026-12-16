@@ -1,5 +1,6 @@
 <botcomponent schemaname="er_ceoengagementbot.topic.Escalate">
   <componenttype>9</componenttype>
+  <description>Transfer to human technical support only when the user explicitly asks to talk to a human or contact support.</description>
   <iscustomizable>1</iscustomizable>
   <name>Escalate</name>
   <parentbotid>

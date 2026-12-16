@@ -1,5 +1,6 @@
 <botcomponent schemaname="er_ceoengagementbot.topic.DeleteRefusal">
   <componenttype>9</componenttype>
+  <description>Refuse any request to delete or permanently remove a saved account, engagement, planned or cancelled meeting, action item, or executive support mapping through chat (F-01).</description>
   <iscustomizable>1</iscustomizable>
   <name>Refuse Record Deletion</name>
   <parentbotid>

@@ -11,6 +11,6 @@ beginDialog:
   actions:
     - kind: SendActivity
       id: escalate_msg
-      activity: For access changes, executive support mappings, or support with the CEO Engagement Agent, please contact a Business Administrator.
+      activity: For human assistance or technical support with the CEO Engagement Agent, please contact a Business Administrator.
     - kind: EndDialog
       id: end_escalate

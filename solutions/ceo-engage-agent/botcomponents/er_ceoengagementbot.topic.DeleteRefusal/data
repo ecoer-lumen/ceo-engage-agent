@@ -1,8 +1,9 @@
 kind: AdaptiveDialog
 modelDescription: >-
   Always call this topic whenever the user asks to delete or permanently remove any saved account,
-  engagement, meeting, action item, or executive support mapping. Do NOT trigger when editing an
-  unsaved draft or updating a support mapping to another recognized user.
+  engagement, planned or cancelled meeting, action item, or executive support mapping. Never route
+  record deletion requests to Escalate. Do NOT trigger when discarding an unsaved draft or updating
+  a support mapping to another recognized user.
 beginDialog:
   kind: OnRecognizedIntent
   id: main
@@ -10,11 +11,16 @@ beginDialog:
     displayName: Refuse Record Deletion
     triggerQueries:
       - delete account
+      - delete the ServiceNow account
       - delete action A-125
+      - delete that action
+      - delete that executive deck action
       - delete this meeting
       - delete the planned meeting
-      - delete the ServiceNow account
+      - delete that cancelled meeting
+      - delete that meeting and account
       - delete support mapping
+      - permanently remove this record
   actions:
     - kind: SendActivity
       id: send_delete_refusal

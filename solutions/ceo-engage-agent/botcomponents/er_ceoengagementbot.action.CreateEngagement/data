@@ -10,7 +10,7 @@ inputs:
 
   - kind: AutomaticTaskInput
     propertyName: item.'er_engagementkey'
-    description: "Unique key such as ENG-201"
+    description: "Unique parallel-safe key combining date, account short code, and 3-digit suffix such as ENG-20261213-BCG-482 (never guess ENG-201)"
     shouldPromptUser: false
 
   - kind: AutomaticTaskInput
@@ -45,7 +45,7 @@ inputs:
 
   - kind: AutomaticTaskInput
     propertyName: item.'er_leadtrackername'
-    description: "Lead Tracker full name (defaults to signed-in submitter)"
+    description: "Lead Tracker full name (defaults consistently to the Primary Executive's mapped Chief of Staff, or signed-in submitter if unmapped)"
     shouldPromptUser: false
 
   - kind: AutomaticTaskInput
@@ -113,7 +113,7 @@ action:
           properties:
             er_engagementkey:
               displayName: "er_engagementkey"
-              description: "Unique key such as ENG-201"
+              description: "Unique parallel-safe key combining date, account short code, and 3-digit suffix such as ENG-20261213-BCG-482 (never guess ENG-201)"
               order: 0
               type: String
 
@@ -155,7 +155,7 @@ action:
 
             er_leadtrackername:
               displayName: "er_leadtrackername"
-              description: "Lead Tracker full name (defaults to signed-in submitter)"
+              description: "Lead Tracker full name (defaults consistently to the Primary Executive's mapped Chief of Staff, or signed-in submitter if unmapped)"
               order: 7
               type: String
 

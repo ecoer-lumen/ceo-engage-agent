@@ -15,7 +15,7 @@ inputs:
 
   - kind: AutomaticTaskInput
     propertyName: item.'er_aliases'
-    description: "Derived comma-separated aliases (3+ word initials, slash/parenthesis parts, or blank for 1-word names)"
+    description: "Derived comma-separated aliases (3+ word initials such as EMHE or EMEL, slash/parenthesis parts, or blank for 1-word names) \u2014 always populate when applicable"
     shouldPromptUser: false
 
   - kind: AutomaticTaskInput
@@ -40,7 +40,7 @@ inputs:
 
   - kind: AutomaticTaskInput
     propertyName: item.'er_contacts'
-    description: "Comma-separated external contacts if supplied"
+    description: "Comma-separated external contacts named in the prompt or recap (e.g., 'Adaire Fox-Martin') \u2014 always populate when mentioned"
     shouldPromptUser: false
 
 modelDisplayName: "Create CEO Account"
@@ -89,7 +89,7 @@ action:
 
             er_aliases:
               displayName: "er_aliases"
-              description: "Derived comma-separated aliases (3+ word initials, slash/parenthesis parts, or blank for 1-word names)"
+              description: "Derived comma-separated aliases (3+ word initials such as EMHE or EMEL, slash/parenthesis parts, or blank for 1-word names) \u2014 always populate when applicable"
               order: 1
               type: String
 
@@ -119,7 +119,7 @@ action:
 
             er_contacts:
               displayName: "er_contacts"
-              description: "Comma-separated external contacts if supplied"
+              description: "Comma-separated external contacts named in the prompt or recap (e.g., 'Adaire Fox-Martin') \u2014 always populate when mentioned"
               order: 6
               type: String
 
