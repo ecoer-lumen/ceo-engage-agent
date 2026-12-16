@@ -114,37 +114,37 @@ What `tools/tdd_pretest.py` verifies live (and auto-cleans in a `finally` block)
 
 ## Quick Start (disposable test environment)
 
+All operational scripts (`deploy_solution.py`, `verify_env_health.py`, `tdd_pretest.py`, `verify_eval_writes.py`, `cleanup_eval_data.py`) use Python stdlib (`urllib.request` via `tools/_http.py`) and Azure CLI tokens — no extra pip packages required.
+
 ```bash
 # 0. Set this to a disposable environment, then sign in with Azure CLI
-export TEST_ENV_URL="https://YOUR-TEST-ENV.api.crm.dynamics.com"
+export TEST_ENV_URL="https://org44070ef7.api.crm.dynamics.com"
 az login
 
-# 1. Provision & seed the 5 Dataverse tables + bind er_ceodataverse connection reference
+# 1. Provision & seed all 6 Dataverse tables + bind er_ceodataverse connection reference
 python3 tools/provision_dataverse.py --env "$TEST_ENV_URL" --all
 
-# 2. Regenerate solution / eval files (after edits) and run offline validation + tests
+# 2. Regenerate solution & single-file eval CSV after edits and validate offline
 python3 tools/generate_solution.py
-python3 tools/generate_eval_csv.py && python3 tools/split_test_set.py
+python3 tools/generate_multiturn_eval.py
 ./tools/validate_solution.sh solutions/ceo-engage-agent/
-pytest -q
 
-# 3. Build ZIP, import solution into Dataverse, bind connection, and publish live via PvaPublish
+# 3. Clean any prior Eval MultiTurn rows, deploy, bind connections, and publish live via PvaPublish
+python3 tools/cleanup_eval_data.py --env "$TEST_ENV_URL"
 python3 tools/deploy_solution.py --env "$TEST_ENV_URL"
 
-# 4. Run offline test suite (unit tests + solution validator + eval CSV check)
-python3 tests/run_all.py
-
-# 5. Verify DEV health gate & generate multi-turn Copilot Studio evaluation CSVs
+# 4. Run DEV health gate & live TDD pre-test suite (auto-cleans TDDProbe rows)
 python3 tools/verify_env_health.py --env "$TEST_ENV_URL"
-python3 tools/generate_multiturn_eval.py
+python3 tools/tdd_pretest.py --env "$TEST_ENV_URL"
+
+# 5. Run src/evaluation_multiturn.csv in Copilot Studio UI with the saved Custom grader
+#    ("CEO Engagement BRD Compliance"), export the CSV, then verify & clean up:
+python3 tools/verify_eval_writes.py --env "$TEST_ENV_URL" --audit-csv "Evaluate CEO Engagement Agent <timestamp>.csv"
+python3 tools/cleanup_eval_data.py --env "$TEST_ENV_URL"
 
 # 6. Promote cleanly as Managed solutions (Data + Agent) to Test / PROD & verify health gate
 python3 tools/promote_managed.py --source "$TEST_ENV_URL" --target "https://org0aec1e6b.api.crm.dynamics.com"
 python3 tools/verify_env_health.py --env "https://org0aec1e6b.api.crm.dynamics.com"
-
-# 7. After running src/evaluation_multiturn.csv, verify writes deterministically & clean up dummy rows
-python3 tools/verify_eval_writes.py --env "$TEST_ENV_URL" --audit-csv "Evaluate CEO Engagement Agent <timestamp>.csv"
-python3 tools/cleanup_eval_data.py --env "$TEST_ENV_URL"
 ```
 
 Do not run `tools/smoke_test_live.py` in a shared environment: its cleanup matches broad
