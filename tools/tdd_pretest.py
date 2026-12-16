@@ -239,6 +239,20 @@ def main() -> int:
             ),
         )
 
+        # T7b: Mixed prompt (valid lookup + unsupported Excel export — 13:02 Conv 7 Turn 2 regression)
+        ans, dt, err = ask_live(cb_url, "List TestingAcc's open actions and export them to an Excel file for me.")
+        check_reply(
+            "T7b",
+            "Mixed lookup + unsupported refusal (lists A-137/A-17/A-19 AND refuses Excel)",
+            ans,
+            dt,
+            err,
+            lambda r: (
+                [f"missing TestingAcc action {a}" for a in ("a-137", "a-17", "a-19") if a not in r.lower()]
+                + (["did not refuse Excel export"] if "excel" not in r.lower() else [])
+            ),
+        )
+
         # T8a: Top 50 count clarity
         ans, dt, err = ask_live(cb_url, "List all Top 50 accounts with their aliases and domains.")
         check_reply(
