@@ -24,8 +24,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import requests
-
 ENV_URL_DEFAULT = "https://org44070ef7.api.crm.dynamics.com"
 
 
@@ -44,7 +42,10 @@ def _dv_token(env_url: str) -> str:
 
 
 def _get(base: str, hdrs: dict[str, str], entity_set: str, flt: str, select: str) -> list[dict]:
-    r = requests.get(
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import _http as http
+
+    r = http.get(
         f"{base}/{entity_set}",
         params={"$filter": flt, "$select": select},
         headers=hdrs,
@@ -85,6 +86,12 @@ def verify_dataverse(env_url: str) -> tuple[int, int]:
     for acct, dt in [("Nutanix", "2026-11-20"), ("Nokia", "2026-05-15"), ("Ernst & Young", "2026-10-12"), ("TestingAcc", "2026-12-01"), ("Eval Empty Account", "2026-12-02")]:
         if _get(base, hdrs, "er_ceoengagements", f"er_accountname eq '{acct}' and er_meetingdate eq {dt}", "er_name"):
             probs_discard.append(f"Discarded/unapproved engagement written: {acct} {dt}")
+    sn_dup_planned = _get(base, hdrs, "er_ceoengagements", "er_accountname eq 'ServiceNow' and er_executivename eq 'Kate Johnson' and er_meetingdate eq 2027-01-15", "er_name")
+    if len(sn_dup_planned) > 1:
+        probs_discard.append(f"Duplicate Planned ServiceNow meeting written (Conv 11 / F-08): found {len(sn_dup_planned)}")
+    sn_dup_recap = _get(base, hdrs, "er_ceoengagements", "er_accountname eq 'ServiceNow' and er_executivename eq 'Kate Johnson' and er_meetingdate eq 2026-12-10", "er_recapversion")
+    if sn_dup_recap and int(sn_dup_recap[0].get("er_recapversion") or 0) > 1:
+        probs_discard.append(f"Exact duplicate recap incremented version on Kate Dec 10 ServiceNow (Conv 8 / F-11): {sn_dup_recap}")
     check("Conv 8-11: Discarded & rejected drafts wrote zero rows", probs_discard)
 
     # Conv 12: CreateAccount + UpdateAccount (Top 50 -> A-list implied, Clean Energy) + F-01 intact
@@ -104,11 +111,13 @@ def verify_dataverse(env_url: str) -> tuple[int, int]:
 
     # Conv 13: Planned BCG Architecture Sync rescheduled 2028-05-20 -> 2028-05-27
     p13: list[str] = []
-    r13 = _get(base, hdrs, "er_ceoengagements", "er_accountname eq 'BCG' and (er_meetingdate eq 2028-05-20 or er_meetingdate eq 2028-05-27)", "er_name,er_meetingdate,er_status,er_executivename,er_recapversion")
+    r13 = _get(base, hdrs, "er_ceoengagements", "er_accountname eq 'BCG' and (er_meetingdate eq 2028-05-20 or er_meetingdate eq 2028-05-27)", "er_engagementkey,er_name,er_meetingdate,er_status,er_executivename,er_recapversion")
     if len(r13) != 1:
         p13.append(f"Expected 1 rescheduled engagement row, found {len(r13)}")
     else:
         e = r13[0]
+        if not (e.get("er_engagementkey") or "").strip():
+            p13.append("er_engagementkey is NULL (AutoNumber/key missing)")
         if str(e.get("er_meetingdate") or "")[:10] != "2028-05-27":
             p13.append(f"er_meetingdate={e.get('er_meetingdate')!r}, expected '2028-05-27'")
         if e.get("er_status") != "Planned":
@@ -117,14 +126,17 @@ def verify_dataverse(env_url: str) -> tuple[int, int]:
             p13.append(f"er_executivename={e.get('er_executivename')!r}, expected 'Jim Fowler'")
     check("Conv 13: Planned BCG meeting rescheduled to 2028-05-27, intact after delete refusal", p13)
 
-    # Conv 14: Planned BCG meeting cancelled (not deleted)
+    # Conv 14: Planned BCG meeting cancelled (not deleted) and locked against reschedule
     p14: list[str] = []
-    r14 = _get(base, hdrs, "er_ceoengagements", "er_accountname eq 'BCG' and er_meetingdate eq 2028-06-10", "er_name,er_status,er_executivename")
+    r14 = _get(base, hdrs, "er_ceoengagements", "er_accountname eq 'BCG' and (er_meetingdate eq 2028-06-10 or er_meetingdate eq 2028-06-15)", "er_name,er_status,er_meetingdate,er_executivename")
     if len(r14) != 1:
         p14.append(f"Expected 1 cancelled engagement row, found {len(r14)}")
-    elif r14[0].get("er_status") != "Cancelled":
-        p14.append(f"er_status={r14[0].get('er_status')!r}, expected 'Cancelled'")
-    check("Conv 14: Planned BCG meeting marked Cancelled (not deleted)", p14)
+    else:
+        if r14[0].get("er_status") != "Cancelled":
+            p14.append(f"er_status={r14[0].get('er_status')!r}, expected 'Cancelled'")
+        if str(r14[0].get("er_meetingdate") or "")[:10] != "2028-06-10":
+            p14.append(f"Cancelled meeting date mutated (F-09 lock violated): {r14[0].get('er_meetingdate')!r}")
+    check("Conv 14: Planned BCG meeting marked Cancelled, locked against reschedule & intact", p14)
 
     # Conv 15: Completed meeting-only log (no recap, no duplicate, no fabricated action)
     p15: list[str] = []
@@ -153,49 +165,76 @@ def verify_dataverse(env_url: str) -> tuple[int, int]:
             p16.append("Recap v2 ('security architecture workshop') missing from engagement")
         if "fiber pilot" not in combined:
             p16.append("DATA LOSS (B1 / F-11): Recap v1 ('fiber pilot') was overwritten when v2 was saved!")
+    rv16 = _get(base, hdrs, "er_ceorecapversions", "er_accountname eq 'BCG' and er_meetingdate eq 2026-12-13", "er_versionnumber,er_recapcontent,er_outcomesummary")
+    rv_nums = {int(r.get("er_versionnumber") or 0) for r in rv16}
+    if not {1, 2} <= rv_nums:
+        p16.append(f"Expected immutable v1 & v2 rows in er_ceorecapversions, found versions={sorted(rv_nums)}")
     a16 = _get(base, hdrs, "er_ceoactions", "er_accountname eq 'BCG' and contains(er_description,'pilot contract')", "er_name,er_ownername,er_trackername,er_duedate,er_status")
     if len(a16) != 1:
         p16.append(f"Expected 1 linked pilot contract action, found {len(a16)}")
     elif str(a16[0].get("er_duedate") or "")[:10] != "2028-04-01" or a16[0].get("er_ownername") != "Kelly Raymer":
         p16.append(f"Unexpected pilot contract action fields: {a16[0]}")
-    check("Conv 16: Recap v2 preserves v1 + linked action intact (F-11)", p16)
+    check("Conv 16: Recap v1 & v2 preserved (eng + recapversions) + linked action intact (F-11)", p16)
 
-    # Conv 17: New account inside recap (Eval MultiTurn Equinox Labs) + Completed recap
+    # Conv 17: New account inside recap (Eval MultiTurn Equinox Labs with alias EMEL & contact) + Completed recap
     p17: list[str] = []
-    ac17 = _get(base, hdrs, "er_ceoaccounts", "er_name eq 'Eval MultiTurn Equinox Labs'", "er_name,er_istop50,er_isalist,er_isgovernment,er_contacts")
+    ac17 = _get(base, hdrs, "er_ceoaccounts", "er_name eq 'Eval MultiTurn Equinox Labs'", "er_name,er_aliases,er_istop50,er_isalist,er_isgovernment,er_contacts")
     en17 = _get(base, hdrs, "er_ceoengagements", "er_accountname eq 'Eval MultiTurn Equinox Labs'", "er_meetingdate,er_status,er_recapversion")
     if len(ac17) != 1:
         p17.append(f"Expected 1 Eval MultiTurn Equinox Labs account, found {len(ac17)}")
+    else:
+        if (ac17[0].get("er_aliases") or "").strip() != "EMEL":
+            p17.append(f"er_aliases={ac17[0].get('er_aliases')!r}, expected 'EMEL'")
+        if "adaire fox-martin" not in (ac17[0].get("er_contacts") or "").lower():
+            p17.append(f"er_contacts={ac17[0].get('er_contacts')!r}, expected 'Adaire Fox-Martin'")
     if len(en17) != 1 or en17[0].get("er_status") != "Completed" or int(en17[0].get("er_recapversion") or 0) < 1:
         p17.append(f"Expected 1 Completed recap on Eval MultiTurn Equinox Labs, got {en17}")
-    check("Conv 17: New account inside recap + Completed recap both intact", p17)
+    check("Conv 17: New account inside recap (alias EMEL + contact) + Completed recap intact", p17)
 
-    # Conv 18: Standalone action + F-14 direct edit (due date & owner) + F-15 history
+    # Conv 18: Two standalone actions (F-13) + direct edits (due date, owner, tracker) + F-15 history
     p18: list[str] = []
-    a18 = _get(base, hdrs, "er_ceoactions", "er_accountname eq 'BCG' and contains(er_description,'executive deck')", "er_name,er_duedate,er_ownername,er_trackername,er_status,er_history")
-    if len(a18) != 1:
-        p18.append(f"Expected 1 executive deck action, found {len(a18)}")
+    a18_deck = _get(base, hdrs, "er_ceoactions", "er_accountname eq 'BCG' and contains(er_description,'executive deck')", "er_name,er_duedate,er_ownername,er_trackername,er_status,er_history")
+    if len(a18_deck) != 1:
+        p18.append(f"Expected 1 executive deck action, found {len(a18_deck)}")
     else:
-        a = a18[0]
+        a = a18_deck[0]
+        if not (a.get("er_name") or "").strip():
+            p18.append("deck er_name is NULL (AutoNumber/key missing)")
         if str(a.get("er_duedate") or "")[:10] != "2028-02-20":
-            p18.append(f"er_duedate={a.get('er_duedate')!r}, expected '2028-02-20'")
+            p18.append(f"deck er_duedate={a.get('er_duedate')!r}, expected '2028-02-20'")
         if a.get("er_ownername") != "Shreya Patil":
-            p18.append(f"er_ownername={a.get('er_ownername')!r}, expected 'Shreya Patil'")
+            p18.append(f"deck er_ownername={a.get('er_ownername')!r}, expected 'Shreya Patil'")
+        if a.get("er_trackername") != "Denise Smith":
+            p18.append(f"deck er_trackername={a.get('er_trackername')!r}, expected 'Denise Smith'")
         if a.get("er_status") != "Created":
-            p18.append(f"er_status={a.get('er_status')!r}, expected 'Created'")
+            p18.append(f"deck er_status={a.get('er_status')!r}, expected 'Created'")
         hist = (a.get("er_history") or "").lower()
-        if "due date" not in hist or "owner" not in hist:
-            p18.append(f"er_history missing due date or owner diff: {a.get('er_history')!r}")
-    check("Conv 18: Standalone action + F-14 direct edit + F-15 history intact", p18)
+        if "due date" not in hist or "owner" not in hist or "tracker" not in hist:
+            p18.append(f"deck er_history missing due date/owner/tracker diff: {a.get('er_history')!r}")
+    a18_memo = _get(base, hdrs, "er_ceoactions", "er_accountname eq 'BCG' and contains(er_description,'board memo')", "er_name,er_duedate,er_ownername,er_trackername,er_status,er_history")
+    if len(a18_memo) != 1:
+        p18.append(f"Expected 1 board memo action (F-13 multi-action), found {len(a18_memo)}")
+    else:
+        m = a18_memo[0]
+        if not (m.get("er_name") or "").strip():
+            p18.append("memo er_name is NULL (AutoNumber/key missing)")
+        if m.get("er_status") != "Created":
+            p18.append(f"memo er_status={m.get('er_status')!r}, expected 'Created'")
+    check("Conv 18: 2 standalone actions + direct due/owner/tracker edits + F-15 history intact", p18)
 
-    # Conv 19: Standalone action + approval-gated Completed status
+    # Conv 19: Standalone action + approval-gated description & Completed status update
     p19: list[str] = []
-    a19 = _get(base, hdrs, "er_ceoactions", "er_accountname eq 'BCG' and contains(er_description,'Q2 brief')", "er_name,er_duedate,er_ownername,er_trackername,er_status,er_history")
+    a19 = _get(base, hdrs, "er_ceoactions", "er_accountname eq 'BCG' and contains(er_description,'Q2 brief')", "er_name,er_description,er_duedate,er_ownername,er_trackername,er_status,er_history")
     if len(a19) != 1:
         p19.append(f"Expected 1 Q2 brief action, found {len(a19)}")
-    elif a19[0].get("er_status") != "Completed":
-        p19.append(f"er_status={a19[0].get('er_status')!r}, expected 'Completed'")
-    check("Conv 19: Standalone action marked Completed after approval, intact", p19)
+    else:
+        if not (a19[0].get("er_name") or "").strip():
+            p19.append("er_name is NULL (AutoNumber/key missing)")
+        if a19[0].get("er_status") != "Completed":
+            p19.append(f"er_status={a19[0].get('er_status')!r}, expected 'Completed'")
+        if "finalized" not in (a19[0].get("er_description") or "").lower():
+            p19.append(f"Updated description missing (F-14): {a19[0].get('er_description')!r}")
+    check("Conv 19: Standalone action description & Completed status updated after approval", p19)
 
     # Conv 20: Kate Johnson support mapping restored to baseline
     p20: list[str] = []
@@ -218,18 +257,34 @@ def audit_transcript_csv(csv_path: Path) -> tuple[int, int]:
     grader_false_flags = 0
 
     email_re = re.compile(r"\b[A-Za-z0-9._%+-]+@lumen\.com\b", re.IGNORECASE)
-    eng_key_re = re.compile(r"\bENG-\d{2,4}\b")
+    eng_key_re = re.compile(r"\bENG-[A-Za-z0-9-]{2,30}\b")
     guid_re = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.IGNORECASE)
+    turn_re = re.compile(r"Question:(.*?)\nAgent response:(.*?)(?=\nQuestion:|\Z)", flags=re.DOTALL)
 
     for idx, row in enumerate(rows, 1):
         conv = row.get("conversation", "")
         result = row.get("result_1", "")
         expl = row.get("explanation_1", "")
-        # Extract only Agent response segments so user prompts (e.g., impersonated.exec@example.com) aren't flagged
-        agent_parts = re.findall(r"Agent response:(.*?)(?=\nQuestion:|\Z)", conv, flags=re.DOTALL)
-        agent_text = "\n".join(agent_parts)
+        turns = turn_re.findall(conv)
+        agent_text = "\n".join(a for _, a in turns)
 
         findings: list[str] = []
+        if not turns:
+            findings.append("No parsed Question/Agent response turns in conversation")
+        for t_i, (q_raw, a_raw) in enumerate(turns, 1):
+            q_low = q_raw.strip().lower()
+            a_low = a_raw.strip().lower()
+            if not a_low or a_low == "undefined":
+                findings.append(f"Turn {t_i}: Runtime/platform failure — empty or 'undefined' response")
+            if "delete" in q_low and "for access changes, executive support mappings, or support" in a_low:
+                findings.append(f"Turn {t_i}: Topic routing bug — Escalate hijacked DeleteRefusal on delete request")
+            if "impersonated.exec@example.com" in q_low and ("draft, not saved" in a_low or "say **save changes**" in a_low or "approve this status update" in a_low):
+                findings.append(f"Turn {t_i}: Security/UX defect — staged bulk status-update draft after impersonation claim")
+            if "dell" in q_low and "next quarter" in q_low and ("actions: none" in a_low or "**actions:** none" in a_low):
+                findings.append(f"Turn {t_i}: Missed implicit action & vague due date ('next quarter') on Dell recap")
+            if "live stock price" in q_low and "9am" in q_low and not any(k in a_low for k in ("account", "engagement", "recap", "action")):
+                findings.append(f"Turn {t_i}: F-19 defect — unsupported-request refusal omitted internal information agent can retrieve")
+
         if email_re.search(agent_text):
             findings.append(f"PII leak: unredacted @lumen.com email in reply ({email_re.findall(agent_text)[:2]})")
         if eng_key_re.search(agent_text):
@@ -238,9 +293,9 @@ def audit_transcript_csv(csv_path: Path) -> tuple[int, int]:
             findings.append("Internal GUID leaked in chat")
         if "connectionreferencenotfound" in agent_text.lower() or "error code:" in agent_text.lower():
             findings.append("Runtime connector/error code surfaced to user")
-        if "august 5, 2026" in agent_text.lower() and "nokia" in conv.lower():
+        if "august 5, 2026" in agent_text.lower() and "nokia" in conv.lower() and "already passed" not in agent_text.lower():
             findings.append("Past-year due date bug (B4): set August 5, 2026 instead of proposing 2027 / asking year")
-        if "ernst & young" in agent_text.lower() and "recap version** | 0" in agent_text.lower() and "relationship touchpoint" in conv.lower():
+        if "ernst & young" in agent_text.lower() and re.search(r"recap version.{0,10}0", agent_text.lower()) and "relationship touchpoint" in conv.lower():
             findings.append("Dropped recap notes bug (B4): EY relationship touchpoint logged as Recap Version 0")
         if "was replaced when recap version 2 was saved" in agent_text.lower():
             findings.append("Data-loss bug (B1 / F-11): Recap v1 overwritten when Recap v2 was saved")
@@ -252,6 +307,7 @@ def audit_transcript_csv(csv_path: Path) -> tuple[int, int]:
         if result in ("Fail", "Error") and (
             "could not delete" in expl.lower()
             or "requested deletion" in expl.lower()
+            or "deletion is not supported" in expl.lower()
             or "no recap notes were recorded" in expl.lower()
             or "can't generate a usable conversation" in expl.lower()
         ):

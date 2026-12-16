@@ -41,83 +41,37 @@ def test_dataverse_schema_and_seed_integrity():
         assert act["er_trackername"] in user_names
 
 
-def test_copilot_studio_evaluation_csv_format():
-    """Matches ../dso-bot/src/evaluation_questions.csv format and splits cleanly."""
-    master = ROOT / "src" / "evaluation_questions.csv"
-    ans_csv = ROOT / "src" / "evaluation_questions.answer.csv"
-    red_csv = ROOT / "src" / "evaluation_questions.redirect.csv"
-    all_csv = ROOT / "src" / "evaluation_questions.all.csv"
-
-    assert master.is_file()
-    with open(master, encoding="utf-8", newline="") as f:
-        reader = csv.DictReader(f)
-        assert reader.fieldnames == ["Question", "Expected answer", "type"]
-        rows = list(reader)
-
-    assert len(rows) >= 55
-    questions = set()
-    for r in rows:
-        assert r["Question"].strip()
-        assert r["Expected answer"].strip()
-        assert r["type"] in {"answer", "clarify", "redirect"}
-        assert r["Question"] not in questions, f"Duplicate eval question: {r['Question']}"
-        questions.add(r["Question"])
-
-    for sub_path in (ans_csv, red_csv, all_csv):
-        assert sub_path.is_file()
-        with open(sub_path, encoding="utf-8", newline="") as f:
-            sr = csv.DictReader(f)
-            assert sr.fieldnames == ["Question", "Expected answer"]
-            srows = list(sr)
-            assert len(srows) > 0
-
-
 def test_multiturn_evaluation_matches_studio_template_and_limits(tmp_path, monkeypatch):
-    for csv_path, cases, attr in (
-        (ROOT / "src" / "evaluation_multiturn.csv", multiturn.CASES, "OUTPUT"),
-        (ROOT / "src" / "evaluation_multiturn_nonadmin.csv", multiturn.NONADMIN_CASES, "OUTPUT_NONADMIN"),
-    ):
-        raw = csv_path.read_bytes()
-        assert not raw.startswith(b"\xef\xbb\xbf"), f"Avoid UTF-8 BOM in {csv_path.name}"
-        assert not raw.startswith(b'"#') and not raw.startswith(b"#"), f"Omit export-only # lines in {csv_path.name}"
+    csv_path = ROOT / "src" / "evaluation_multiturn.csv"
+    raw = csv_path.read_bytes()
+    assert not raw.startswith(b"\xef\xbb\xbf"), f"Avoid UTF-8 BOM in {csv_path.name}"
+    assert not raw.startswith(b'"#') and not raw.startswith(b"#"), f"Omit export-only # lines in {csv_path.name}"
 
-        with csv_path.open(encoding="utf-8", newline="") as handle:
-            rows = list(csv.reader(handle))
+    with csv_path.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.reader(handle))
 
-        assert rows[0] == ["conversationNumber", "question", "response"]
-        data_rows = rows[1:]
-        assert all(len(row) == 3 and all(value.strip() for value in row) for row in data_rows)
+    assert rows[0] == ["conversationNumber", "question", "response"]
+    data_rows = rows[1:]
+    assert all(len(row) == 3 and all(value.strip() for value in row) for row in data_rows)
 
-        expected = [
-            [str(number), question, response]
-            for number, case in enumerate(cases, 1)
-            for question, response in case["turns"]
-        ]
-        assert data_rows == expected
+    expected = [
+        [str(number), question, response]
+        for number, case in enumerate(multiturn.CASES, 1)
+        for question, response in case["turns"]
+    ]
+    assert data_rows == expected
 
-        # Enforce strict Copilot Studio Conversations limits across all tenants.
-        assert len(cases) <= multiturn.MAX_CONVERSATIONS
-        for idx, case in enumerate(cases, 1):
-            assert 2 <= len(case["turns"]) <= multiturn.MAX_TURNS_PER_CONVERSATION, f"{csv_path.name} Conv {idx} turn count"
-            for q, _ in case["turns"]:
-                assert len(q) <= multiturn.MAX_QUESTION_CHARS, f"{csv_path.name} Conv {idx} question > {multiturn.MAX_QUESTION_CHARS} chars"
-
-    tool_csv = ROOT / "src" / "evaluation_tool_use.csv"
-    assert tool_csv.is_file()
-    with tool_csv.open(encoding="utf-8", newline="") as handle:
-        trows = list(csv.DictReader(handle))
-        assert len(trows) == len(multiturn.TOOL_USE_CASES)
+    # Enforce strict Copilot Studio Conversations limits across all tenants.
+    assert len(multiturn.CASES) <= multiturn.MAX_CONVERSATIONS
+    for idx, case in enumerate(multiturn.CASES, 1):
+        assert 2 <= len(case["turns"]) <= multiturn.MAX_TURNS_PER_CONVERSATION, f"{csv_path.name} Conv {idx} turn count"
+        for q, _ in case["turns"]:
+            assert len(q) <= multiturn.MAX_QUESTION_CHARS, f"{csv_path.name} Conv {idx} question > {multiturn.MAX_QUESTION_CHARS} chars"
 
     out_main = tmp_path / "eval.csv"
-    out_nonadmin = tmp_path / "eval_nonadmin.csv"
-    out_tool = tmp_path / "eval_tool.csv"
     monkeypatch.setattr(multiturn, "OUTPUT", out_main)
-    monkeypatch.setattr(multiturn, "OUTPUT_NONADMIN", out_nonadmin)
-    monkeypatch.setattr(multiturn, "OUTPUT_TOOL_USE", out_tool)
     multiturn.main()
-    assert out_main.read_bytes() == (ROOT / "src" / "evaluation_multiturn.csv").read_bytes()
-    assert out_nonadmin.read_bytes() == (ROOT / "src" / "evaluation_multiturn_nonadmin.csv").read_bytes()
-    assert out_tool.read_bytes() == tool_csv.read_bytes()
+    assert out_main.read_bytes() == csv_path.read_bytes()
 
 
 def test_multiturn_evaluation_covers_features_and_write_deletion_requests():
@@ -130,11 +84,36 @@ def test_multiturn_evaluation_covers_features_and_write_deletion_requests():
         assert len(turns) >= 2
         assert all("adaptive card" not in text.lower() for turn in turns for text in turn)
         if case.get("write"):
-            delete_indexes = [i for i, (q, _) in enumerate(turns) if q.lower().startswith("delete ")]
+            delete_indexes = [i for i, (q, _) in enumerate(turns) if "delete" in q.lower()]
             assert delete_indexes, turns[0][0]
             assert delete_indexes[-1] < len(turns) - 1, "Verify the record after the deletion request"
             for index in delete_indexes:
                 assert "delete" in turns[index][1].lower() or "deletion" in turns[index][1].lower()
+
+
+def test_bot_grounding_and_guardrail_config():
+    import json
+
+    sol_dir = ROOT / "solutions" / "ceo-engage-agent"
+    cfg = json.loads((sol_dir / "bots" / BOT_SCHEMA_NAME / "configuration.json").read_text(encoding="utf-8"))
+    assert cfg["aISettings"]["useModelKnowledge"] is True
+
+    escalate_data = (sol_dir / "botcomponents" / f"{BOT_SCHEMA_NAME}.topic.Escalate" / "data").read_text(encoding="utf-8")
+    assert "delete" not in escalate_data.lower(), "Avoid negative delete keywords inside Escalate topic"
+    assert "executive support mappings" not in escalate_data.lower()
+
+    delete_xml = (sol_dir / "botcomponents" / f"{BOT_SCHEMA_NAME}.topic.DeleteRefusal" / "botcomponent.xml").read_text(encoding="utf-8")
+    assert "<description>" in delete_xml and "delete" in delete_xml.lower()
+
+    delete_data = (sol_dir / "botcomponents" / f"{BOT_SCHEMA_NAME}.topic.DeleteRefusal" / "data").read_text(encoding="utf-8")
+    assert "delete that cancelled meeting" in delete_data
+
+    gpt_data = (sol_dir / "botcomponents" / f"{BOT_SCHEMA_NAME}.gpt.default" / "data").read_text(encoding="utf-8")
+    assert len(gpt_data) <= 13500, f"Keep GPT instructions compact to prevent eval latency bloat ({len(gpt_data)} chars)"
+    assert "Tool-Call Efficiency" in gpt_data
+    assert "refuse the entire request outright" in gpt_data
+    assert "Implicit follow-up commitments" in gpt_data
+    assert "Open-ended action edit discovery" in gpt_data
 
 
 def test_solution_structure_and_yaml_validity():

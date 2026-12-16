@@ -18,7 +18,6 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def main() -> int:
     steps = [
-        ("split_test_set --check", [sys.executable, str(ROOT / "tools" / "split_test_set.py"), "--check"]),
         ("validate_solution.sh", ["bash", str(ROOT / "tools" / "validate_solution.sh"), str(ROOT / "solutions" / "ceo-engage-agent")]),
         ("pytest offline suite", [sys.executable, "-m", "pytest", str(ROOT / "tests"), "-q"]),
     ]

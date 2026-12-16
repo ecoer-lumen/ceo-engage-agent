@@ -19,8 +19,10 @@ import argparse
 import os
 import subprocess
 import sys
+from pathlib import Path
 
-import requests
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _http as http  # noqa: E402
 
 ENV_URL_DEFAULT = "https://org44070ef7.api.crm.dynamics.com"
 
@@ -93,7 +95,7 @@ def main() -> int:
 
     total = 0
     for entity_set, pk, select_cols, flt in CLEANUP_TARGETS:
-        r = requests.get(
+        r = http.get(
             f"{base}/{entity_set}",
             params={"$filter": flt, "$select": f"{pk},{select_cols}"},
             headers=hdrs,
@@ -106,13 +108,13 @@ def main() -> int:
             if args.dry_run:
                 print(f"[dry-run] would delete {entity_set}({row[pk]}): {summary}")
             else:
-                dr = requests.delete(f"{base}/{entity_set}({row[pk]})", headers=hdrs, timeout=30)
+                dr = http.delete(f"{base}/{entity_set}({row[pk]})", headers=hdrs, timeout=30)
                 dr.raise_for_status()
                 print(f"deleted {entity_set}({row[pk]}): {summary}")
             total += 1
 
     # Restore Kate Johnson's baseline support mapping if Conversation 20 was interrupted mid-run.
-    sm = requests.get(
+    sm = http.get(
         f"{base}/er_ceosupportmappings",
         params={"$filter": "er_name eq 'Kate Johnson'", "$select": "er_ceosupportmappingid,er_cosname,er_eaname"},
         headers=hdrs,
@@ -124,10 +126,10 @@ def main() -> int:
             if args.dry_run:
                 print(f"[dry-run] would restore Kate Johnson support mapping (currently {row.get('er_cosname')} / {row.get('er_eaname')})")
             else:
-                pr = requests.patch(
+                pr = http.patch(
                     f"{base}/er_ceosupportmappings({row['er_ceosupportmappingid']})",
                     headers=hdrs,
-                    json={
+                    json_body={
                         "er_cosname": "Denise Smith",
                         "er_cosemail": "denise.smith@lumen.com",
                         "er_eaname": "Lesley Larson",

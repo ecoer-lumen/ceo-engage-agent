@@ -22,9 +22,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-import requests
-
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _http as http  # noqa: E402
 from ceo_engage.schema import BOT_SCHEMA_NAME, CONN_REF_LOGICAL_NAME, TABLES  # noqa: E402
 
 ENV_URL_DEFAULT = "https://org44070ef7.api.crm.dynamics.com"
@@ -65,7 +65,7 @@ def main() -> int:
     # 1. All 6 Dataverse tables exist + row counts
     for table in TABLES:
         pk = f"{table.logical}id"
-        r = requests.get(f"{base}/{table.entity_set}?$select={pk}&$top=200", headers=hdrs, timeout=30)
+        r = http.get(f"{base}/{table.entity_set}", params={"$select": pk, "$top": "200"}, headers=hdrs, timeout=30)
         if r.status_code == 200:
             cnt = len(r.json().get("value", []))
             ok = cnt > 0 if table.entity_set == "er_ceousers" else True
@@ -74,8 +74,9 @@ def main() -> int:
             check(f"Table {table.entity_set}", False, f"HTTP {r.status_code} (table missing!)")
 
     # 2. Connection reference bound
-    crs = requests.get(
-        f"{base}/connectionreferences?$filter=connectionreferencelogicalname eq '{CONN_REF_LOGICAL_NAME}'&$select=connectionreferenceid,connectionid,statecode",
+    crs = http.get(
+        f"{base}/connectionreferences",
+        params={"$filter": f"connectionreferencelogicalname eq '{CONN_REF_LOGICAL_NAME}'", "$select": "connectionreferenceid,connectionid,statecode"},
         headers=hdrs,
         timeout=30,
     ).json().get("value", [])
@@ -86,8 +87,9 @@ def main() -> int:
         check(f"ConnectionRef {CONN_REF_LOGICAL_NAME}", bool(cid), f"connectionid={cid or 'NULL (UNBOUND!)'}")
 
     # 3. Bot + PvaPublish health
-    bots = requests.get(
-        f"{base}/bots?$filter=schemaname eq '{BOT_SCHEMA_NAME}'&$select=botid,name,publishedon,synchronizationstatus,authenticationmode",
+    bots = http.get(
+        f"{base}/bots",
+        params={"$filter": f"schemaname eq '{BOT_SCHEMA_NAME}'", "$select": "botid,name,publishedon,synchronizationstatus,authenticationmode"},
         headers=hdrs,
         timeout=30,
     ).json().get("value", [])
@@ -110,7 +112,7 @@ def main() -> int:
     )
 
     # 4. 100% of .action.* components linked via botcomponent_connectionreference
-    comps = requests.get(
+    comps = http.get(
         f"{base}/botcomponents",
         params={
             "$filter": f"_parentbotid_value eq {bot_id} and contains(schemaname,'.action.')",

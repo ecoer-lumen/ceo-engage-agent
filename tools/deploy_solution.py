@@ -21,13 +21,9 @@ import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _http as http  # noqa: E402
 from ceo_engage.schema import BOT_SCHEMA_NAME, CONN_REF_LOGICAL_NAME  # noqa: E402
-
-try:
-    import requests
-except ImportError:
-    print("ERROR: 'requests' not installed. Run: pip install -r requirements.txt")
-    sys.exit(1)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SOL_XML = REPO_ROOT / "solutions" / "ceo-engage-agent" / "solution.xml"
@@ -113,10 +109,10 @@ def import_solution(env_url: str, zip_path: Path) -> None:
     print(f"Submitting ImportSolution job {import_job_id} ({zip_path.name})...")
 
     try:
-        r = requests.post(
+        r = http.post(
             _api(env_url, "ImportSolution"),
             headers=hdrs,
-            json={
+            json_body={
                 "OverwriteUnmanagedCustomizations": True,
                 "PublishWorkflows": True,
                 "CustomizationFile": encoded,
@@ -128,7 +124,7 @@ def import_solution(env_url: str, zip_path: Path) -> None:
             print(f"ERROR: ImportSolution returned {r.status_code}")
             print(r.text[:1500])
             sys.exit(1)
-    except requests.exceptions.ReadTimeout:
+    except (TimeoutError, OSError):
         print("  POST timed out — import job still running on server; polling...")
 
     poll_url = _api(env_url, f"importjobs({import_job_id})?$select=progress,completedon,data")
@@ -136,7 +132,7 @@ def import_solution(env_url: str, zip_path: Path) -> None:
     job: dict = {}
     for _ in range(150):
         time.sleep(2)
-        pr = requests.get(poll_url, headers=poll_hdrs, timeout=30)
+        pr = http.get(poll_url, headers=poll_hdrs, timeout=30)
         if pr.status_code == 404:
             print(".", end="", flush=True)
             continue
@@ -168,31 +164,34 @@ def bind_and_publish_bot(env_url: str) -> str:
     hdrs = _headers(token)
 
     # 1. Ensure er_ceodataverse has an active connectionid bound
-    conns = requests.get(
-        _api(env_url, f"connectionreferences?$filter=connectorid eq '{CONNECTOR_ID}' and connectionid ne null&$select=connectionid"),
+    conns = http.get(
+        _api(env_url, "connectionreferences"),
+        params={"$filter": f"connectorid eq '{CONNECTOR_ID}' and connectionid ne null", "$select": "connectionid"},
         headers=hdrs,
         timeout=30,
     ).json().get("value", [])
     active_conn_id = conns[0]["connectionid"] if conns else ""
 
-    target = requests.get(
-        _api(env_url, f"connectionreferences?$filter=connectionreferencelogicalname eq '{CONN_REF_LOGICAL_NAME}'&$select=connectionreferenceid,connectionid"),
+    target = http.get(
+        _api(env_url, "connectionreferences"),
+        params={"$filter": f"connectionreferencelogicalname eq '{CONN_REF_LOGICAL_NAME}'", "$select": "connectionreferenceid,connectionid"},
         headers=hdrs,
         timeout=30,
     ).json().get("value", [])
     ref_id = target[0]["connectionreferenceid"] if target else ""
     if target and active_conn_id and not target[0].get("connectionid"):
-        requests.patch(
+        http.patch(
             _api(env_url, f"connectionreferences({ref_id})"),
             headers=hdrs,
-            json={"connectionid": active_conn_id, "statecode": 0, "statuscode": 1},
+            json_body={"connectionid": active_conn_id, "statecode": 0, "statuscode": 1},
             timeout=30,
         )
         print(f"  ✅ Bound {CONN_REF_LOGICAL_NAME} to connection {active_conn_id[:20]}...")
 
     # 2. Look up botid, link all .action.* botcomponents to er_ceodataverse via botcomponent_connectionreference, and invoke PvaPublish
-    bots = requests.get(
-        _api(env_url, f"bots?$filter=schemaname eq '{BOT_SCHEMA_NAME}'&$select=botid,name,schemaname"),
+    bots = http.get(
+        _api(env_url, "bots"),
+        params={"$filter": f"schemaname eq '{BOT_SCHEMA_NAME}'", "$select": "botid,name,schemaname"},
         headers=hdrs,
         timeout=30,
     ).json().get("value", [])
@@ -202,8 +201,9 @@ def bind_and_publish_bot(env_url: str) -> str:
     bot_id = bots[0]["botid"]
 
     if ref_id:
-        comps = requests.get(
-            _api(env_url, f"botcomponents?$filter=_parentbotid_value eq {bot_id}&$select=botcomponentid,schemaname"),
+        comps = http.get(
+            _api(env_url, "botcomponents"),
+            params={"$filter": f"_parentbotid_value eq {bot_id}", "$select": "botcomponentid,schemaname"},
             headers=hdrs,
             timeout=30,
         ).json().get("value", [])
@@ -212,10 +212,10 @@ def bind_and_publish_bot(env_url: str) -> str:
         ref_uri = _api(env_url, f"connectionreferences({ref_id})")
         for comp in action_comps:
             cid = comp["botcomponentid"]
-            lr = requests.post(
+            lr = http.post(
                 _api(env_url, f"botcomponents({cid})/botcomponent_connectionreference/$ref"),
                 headers=hdrs,
-                json={"@odata.id": ref_uri},
+                json_body={"@odata.id": ref_uri},
                 timeout=30,
             )
             if lr.status_code in (200, 204) or "duplicate" in lr.text.lower() or "already exists" in lr.text.lower():
@@ -227,23 +227,25 @@ def bind_and_publish_bot(env_url: str) -> str:
         # Register every botcomponent_connectionreference row (ComponentType=10220) in the unmanaged
         # solution so ExportSolution / Power Platform Pipelines natively emits
         # Assets/botcomponent_connectionreferenceset.xml on Managed promotions!
-        sol_check = requests.get(
-            _api(env_url, "solutions?$filter=uniquename eq 'ceoengageagent'&$select=ismanaged"),
+        sol_check = http.get(
+            _api(env_url, "solutions"),
+            params={"$filter": "uniquename eq 'ceoengageagent'", "$select": "ismanaged"},
             headers=hdrs,
             timeout=30,
         ).json().get("value", [])
         if sol_check and not sol_check[0].get("ismanaged"):
-            bcr_rows = requests.get(
-                _api(env_url, f"botcomponent_connectionreferenceset?$filter=connectionreferenceid eq {ref_id}&$select=botcomponent_connectionreferenceid"),
+            bcr_rows = http.get(
+                _api(env_url, "botcomponent_connectionreferenceset"),
+                params={"$filter": f"connectionreferenceid eq {ref_id}", "$select": "botcomponent_connectionreferenceid"},
                 headers=hdrs,
                 timeout=30,
             ).json().get("value", [])
             reg = 0
             for brow in bcr_rows:
-                ar = requests.post(
+                ar = http.post(
                     _api(env_url, "AddSolutionComponent"),
                     headers=hdrs,
-                    json={
+                    json_body={
                         "ComponentId": brow["botcomponent_connectionreferenceid"],
                         "ComponentType": 10220,
                         "SolutionUniqueName": "ceoengageagent",
@@ -255,8 +257,9 @@ def bind_and_publish_bot(env_url: str) -> str:
                     reg += 1
             print(f"  ✅ Registered {reg}/{len(bcr_rows)} botcomponent_connectionreference links (type 10220) in solution.")
 
-    prev_state = requests.get(
-        _api(env_url, f"bots({bot_id})?$select=publishedon,synchronizationstatus"),
+    prev_state = http.get(
+        _api(env_url, f"bots({bot_id})"),
+        params={"$select": "publishedon,synchronizationstatus"},
         headers=hdrs,
         timeout=30,
     ).json()
@@ -265,18 +268,19 @@ def bind_and_publish_bot(env_url: str) -> str:
 
     print(f"  Found bot '{bots[0]['name']}' ({BOT_SCHEMA_NAME}, botid={bot_id}). Publishing via PvaPublish...")
     for attempt in range(8):
-        pub_r = requests.post(
+        pub_r = http.post(
             _api(env_url, f"bots({bot_id})/Microsoft.Dynamics.CRM.PvaPublish"),
             headers=hdrs,
-            json={},
+            json_body={},
             timeout=180,
         )
         if pub_r.status_code in (200, 204):
             # Poll synchronizationstatus until a NEW publish operation finishes and verify zero PropertyErrors
             for _ in range(30):
                 time.sleep(3)
-                st_r = requests.get(
-                    _api(env_url, f"bots({bot_id})?$select=publishedon,synchronizationstatus"),
+                st_r = http.get(
+                    _api(env_url, f"bots({bot_id})"),
+                    params={"$select": "publishedon,synchronizationstatus"},
                     headers=hdrs,
                     timeout=30,
                 ).json()
