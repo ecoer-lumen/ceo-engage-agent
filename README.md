@@ -29,6 +29,23 @@ The agent runs natively on **Microsoft Copilot Studio** (`GenerativeAIRecognizer
 | `er_ceoaction` | `er_ceoactions` | `er_name` (`A-{SEQNUM:4}`) | Standalone and meeting-linked actions with owner, tracker, due date, valid status, and chronological `er_history`. |
 | `er_ceorecapversion` | `er_ceorecapversions` | `er_name` (`<ENG>-v<N>`) | Immutable versioned recap history (`v1`, `v2`, ...) guaranteeing later recaps never overwrite `v1`. |
 
+## Business Requirements & UAT UX Coverage (`F-01`–`F-19`)
+
+| Area | Features | Implemented Behavior & Guardrails |
+|---|---|---|
+| **Access & Safety** | `F-01`, `AI-07` | Authenticated Entra identity (`System.User.Email` / `er_ceousers`); zero chat deletion for any role (`DeleteRefusal`); outright refusal of impersonation-coupled or blanket bulk updates; cross-user private draft isolation; prompt-injection resistance. |
+| **NL Queries & Accounts** | `F-02`–`F-06` | Alias/typo/first-name resolution (`SNOW`, `EY`, `micorsoft`, `kates`, `engagments`, `w/`); exact counts on filtered lists (`Top 50`, `A-list`, `Government`, `Domain`); strict `No` vs. `Not classified` distinction; derived aliases (`EMHE`, `EMEL`) & external contacts; `Top 50 → A-list` implication and `Top 50 + Government` mutual exclusion. |
+| **Engagements & Recaps** | `F-07`–`F-12` | Executive support mapping (`Business Admin` only); future-only Planned meetings with duplicate blocking; Planned reschedule/cancel and Completed/Cancelled locks; multi-message recap consolidation; partial previews on missing executive/year; implicit follow-up action extraction (`next quarter`); yearless due dates compared against today's business date (`America/Chicago`); non-destructive Recap `v1`/`v2` history + exact duplicate blocking. |
+| **Actions & UAT Views** | `F-13`–`F-15` | Multi-action standalone creation (`F-13`); overdue, open, closed, and person filters; **Lumen Executive vs. Met With / external attendee breakout**; **engagements joined with linked action items**; **open-ended action edit discovery** (e.g., `"i want to edit the action item with nutanix"` or zero-action `AI Air`); single-action direct edits for `due_date`/`owner`/`tracker` (`F-14`); approval-gated `description`/`status` updates; oldest-first chronological history (`F-15`). |
+| **Approval, Save & Help** | `F-16`–`F-19` | `Draft, not saved` preview before writes; pure-text approve/discard/revise parity (including typo tolerance like `"2nd section"`); idempotent save confirmations; grounded email/prep-brief drafting with labelled **suggestions** (`F-18`); explicit `F-19` retrievable-record guidance on every unsupported refusal (Excel export, live stocks, scheduled reminders). |
+
+**Valid Action Status Definitions (`D-12`):**
+- **Created:** New action; work hasn't started.
+- **In Progress:** Work is underway.
+- **Blocked:** Waiting on something outside our control; set manually (never auto-computed).
+- **Completed:** Done; closed.
+- **Cancelled:** No longer needed; closed and locked against edits.
+
 ## Multi-turn evaluation: import steps & cleanup
 
 Import `src/evaluation_multiturn.csv` in Copilot Studio:
