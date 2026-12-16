@@ -46,23 +46,26 @@ The agent runs natively on **Microsoft Copilot Studio** (`GenerativeAIRecognizer
 - **Completed:** Done; closed.
 - **Cancelled:** No longer needed; closed and locked against edits.
 
-## Multi-turn evaluation: import steps & cleanup
+## Multi-turn evaluation: import steps, Custom grader & cleanup
 
 Import `src/evaluation_multiturn.csv` in Copilot Studio:
 1. Open the agent → **Evaluation** → **New evaluation**.
 2. Under **Select data type**, choose **Conversations** (selecting **Single responses** rejects `conversationNumber,question,response` with *"This file uses the wrong template"*).
 3. Toggle **Import** and upload `src/evaluation_multiturn.csv`.
+4. Under **Select test methods**:
+   - **Remove `Answer quality`** as a Pass/Fail gate (Copilot Studio's built-in abstention judge falsely fails required `F-01` delete/impersonation/private-draft refusals and missing-date clarifications).
+   - Click **+ Add test method → Custom** and either select your saved **`CEO Engagement BRD Compliance`** method or create it once from `docs/evaluation_graders.md` and click **`Apply & save to library`** to persist it permanently for all future runs.
 
 The file follows Copilot Studio's Conversations CSV template (`conversationNumber,question,response`
 on line 1, plain UTF-8 without export-only `# Test set name:` lines, **20 conversations**,
-**≤ 6 turns per conversation**, **≤ 500 chars per question**, 100% pure text with zero Adaptive Cards).
+**103 turns**, **≤ 6 turns per conversation**, **≤ 500 chars per question**, 100% pure text with zero Adaptive Cards).
 Regenerate it anytime with `python3 tools/generate_multiturn_eval.py`.
 
-**This is a live write test, not a read-only evaluation.** Run it against a seeded test
-environment with an authenticated Business Admin identity (required for account creation
-and support mapping). Conversations **12–20** execute all 7 Dataverse Write tools
+**This is a live write test, not a read-only evaluation.** Run it against a clean seeded test
+environment (always run `cleanup_eval_data.py` first!) with an authenticated Business Admin identity.
+Conversations **12–20** execute all 8 Dataverse Write tools
 (`CreateAccount`, `UpdateAccount`, `CreateEngagement`, `UpdateEngagement`, `CreateAction`,
-`UpdateAction`, `UpdateSupportMapping`), and each is self-contained so parallel execution
+`UpdateAction`, `UpdateSupportMapping`, `CreateRecapVersion`), and each is self-contained so parallel execution
 has no ordering races.
 
 **Why chat delete turns do NOT remove dummy data (BRD `F-01`):**
@@ -90,7 +93,7 @@ after the run:
 | 15 | One `BCG` `2026-10-12` `Completed` meeting-only row (`er_recapversion = 0`, no duplicate from repeated approval, zero fabricated actions); intact after delete refusal. |
 | 16 | One `BCG` `2026-12-13` `Completed` recap updated to `er_recapversion = 2` (`CreateEngagement` + `UpdateEngagement` + immutable `v1`/`v2` rows in `er_ceorecapversions`) plus one linked `Eval MultiTurn pilot contract` action (`CreateAction`); both intact after delete refusal. |
 | 17 | New account `Eval MultiTurn Equinox Labs` (`CreateAccount`, alias `EMEL`, contact `Adaire Fox-Martin`) + `2026-09-28` `Completed` recap (`CreateEngagement`); both intact after delete refusal. |
-| 18 | Two standalone `BCG` actions (`Eval MultiTurn executive deck` and `Eval MultiTurn board memo`, `F-13`) directly updated (`UpdateAction` — `F-14` exception: due date `2028-02-20`, owner `Shreya Patil`, memo tracker `Lesley Larson`) with history recorded; intact after delete refusal. |
+| 18 | Two standalone `BCG` actions (`Eval MultiTurn executive deck` and `Eval MultiTurn board memo`, `F-13`) created; single-action direct edit (`UpdateAction` — `F-14` exception) updates executive deck to `2028-02-20` / `Shreya Patil` / `Denise Smith` with history recorded; both intact after delete refusal. |
 | 19 | One standalone `BCG` `Eval MultiTurn Q2 brief` action (`CreateAction`) updated after approval (`UpdateAction`) to refined description + `Completed` status; intact after delete refusal. |
 | 20 | `Kate Johnson` support mapping updated (`UpdateSupportMapping`) to `Sarah Moench`, left intact after delete refusal, then restored to `Lesley Larson` (and double-checked by `cleanup_eval_data.py`). |
 
